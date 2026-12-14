@@ -1,3 +1,14 @@
+<template>
+  <!-- The player shares state between the skin's controls and the media. -->
+  <video-player :poster="poster">
+    <!-- The skin is the whole UI. Layout goes on the skin, not the player. -->
+    <video-neutral-skin :style="{ aspectRatio }">
+      <!-- Renders the media element that plays src, without UI. -->
+      <site-lazy-video :src="src" :preload="preload" playsinline />
+    </video-neutral-skin>
+  </video-player>
+</template>
+
 <script setup lang="ts">
 /**
  * Video.js 10 player with the neutral skin (https://videojs.org), for the
@@ -54,16 +65,5 @@ withDefaults(
   { poster: undefined, aspectRatio: '16/9', preload: 'none' },
 )
 </script>
-
-<template>
-  <!-- The player shares state between the skin's controls and the media. -->
-  <video-player :poster="poster">
-    <!-- The skin is the whole UI. Layout goes on the skin, not the player. -->
-    <video-neutral-skin :style="{ aspectRatio }">
-      <!-- Renders the media element that plays src, without UI. -->
-      <site-lazy-video :src="src" :preload="preload" playsinline />
-    </video-neutral-skin>
-  </video-player>
-</template>
 
 <style lang="scss" scoped src="../../assets/scss/components/partials/video-js-player.scss"></style>

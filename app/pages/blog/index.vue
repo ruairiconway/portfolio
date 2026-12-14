@@ -1,15 +1,3 @@
-<script setup lang="ts">
-const { data: posts } = await useAsyncData('blog-posts', () =>
-  queryCollection('posts')
-    .where('draft', '=', false)
-    .order('date', 'DESC')
-    .select('path', 'title', 'description', 'date')
-    .all(),
-)
-
-usePageSeo({ title: 'Blog' })
-</script>
-
 <template>
   <section>
     <h1>Blog</h1>
@@ -23,5 +11,17 @@ usePageSeo({ title: 'Blog' })
     <p v-if="!posts?.length">No posts yet.</p>
   </section>
 </template>
+
+<script setup lang="ts">
+const { data: posts } = await useAsyncData('blog-posts', () =>
+  queryCollection('posts')
+    .where('draft', '=', false)
+    .order('date', 'DESC')
+    .select('path', 'title', 'description', 'date')
+    .all(),
+)
+
+usePageSeo({ title: 'Blog' })
+</script>
 
 <style lang="scss" scoped src="../../assets/scss/pages/blog/index.scss"></style>

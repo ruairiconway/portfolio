@@ -22,7 +22,7 @@ pnpm new block Quote  # scaffold a page block (see below)
 
 ## Project structure
 
-The CMS config (`cms/`) and the styles (`app/assets/scss/`) mirror `app/`. Anything a page or component needs lives at the same path in each tree. SCSS filenames are kebab-case (`CmsRichText.vue` → `cms-rich-text.scss`):
+The CMS config (`cms/`) and the styles (`app/assets/scss/`) mirror `app/`. Anything a page or component needs lives at the same path in each tree. SCSS filenames are kebab-case (`CmsRichText.vue` → `cms-rich-text.scss`). Vue files are ordered `<template>`, `<script>`, `<style>`:
 
 | | CMS fields | Vue | Styles |
 |---|---|---|---|
@@ -267,6 +267,10 @@ The block then appears in the CMS block picker, under each page's **Page content
 [anime.js](https://animejs.com) v4 handles animation inside components. The auto-imported `useAnime()` composable (`app/composables/useAnime.ts`) gives each component its own anime.js scope:
 
 ```vue
+<template>
+  <div ref="root">…</div>
+</template>
+
 <script setup lang="ts">
 import { animate, stagger } from 'animejs'
 
@@ -279,10 +283,6 @@ const scope = useAnime(root, (scope) => {
   scope.add('pulse', () => animate('.card', { scale: [1, 1.05, 1] }))
 })
 </script>
-
-<template>
-  <div ref="root">…</div>
-</template>
 ```
 
 - **Scoped:** selectors only match inside the component's root element, so `.card` won't hit another component's cards.

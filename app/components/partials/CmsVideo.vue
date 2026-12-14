@@ -1,3 +1,19 @@
+<template>
+  <!-- The title (for screen readers) labels the video and its controls. -->
+  <figure v-if="source" class="video" :aria-label="video.title || undefined">
+    <!-- Reserves the video's space before the player loads in the browser. -->
+    <div class="video__frame" :style="{ aspectRatio }">
+      <LazyVideoJsPlayer
+        :src="source.src"
+        :poster="posterSrc"
+        :aspect-ratio="aspectRatio"
+        :preload="posterSrc ? 'none' : 'metadata'"
+      />
+    </div>
+    <figcaption v-if="video.caption">{{ video.caption }}</figcaption>
+  </figure>
+</template>
+
 <script setup lang="ts">
 /**
  * Renders the shared video field (cms/components/partials/CmsVideo.ts,
@@ -33,21 +49,5 @@ const posterSrc = computed(() => {
   return /\.svg$/i.test(src) ? src : img(src, { width: 1440, format: 'webp' })
 })
 </script>
-
-<template>
-  <!-- The title (for screen readers) labels the video and its controls. -->
-  <figure v-if="source" class="video" :aria-label="video.title || undefined">
-    <!-- Reserves the video's space before the player loads in the browser. -->
-    <div class="video__frame" :style="{ aspectRatio }">
-      <LazyVideoJsPlayer
-        :src="source.src"
-        :poster="posterSrc"
-        :aspect-ratio="aspectRatio"
-        :preload="posterSrc ? 'none' : 'metadata'"
-      />
-    </div>
-    <figcaption v-if="video.caption">{{ video.caption }}</figcaption>
-  </figure>
-</template>
 
 <style lang="scss" scoped src="../../assets/scss/components/partials/cms-video.scss"></style>

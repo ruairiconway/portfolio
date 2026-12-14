@@ -1,11 +1,3 @@
-<script setup lang="ts">
-// CMS fields: cms/components/SiteHeader.ts
-const { data: site } = await useSiteSettings()
-const { data: nav } = await useAsyncData('header-nav', () =>
-  queryCollection('headerNav').first(),
-)
-</script>
-
 <template>
   <header class="site-header">
     <NuxtLink to="/" class="brand">
@@ -19,5 +11,13 @@ const { data: nav } = await useAsyncData('header-nav', () =>
     </nav>
   </header>
 </template>
+
+<script setup lang="ts">
+// CMS fields: cms/components/SiteHeader.ts
+const { data: site } = await useSiteSettings()
+const { data: nav } = await useAsyncData('header-nav', () =>
+  queryCollection('headerNav').first(),
+)
+</script>
 
 <style lang="scss" scoped src="../assets/scss/components/site-header.scss"></style>
