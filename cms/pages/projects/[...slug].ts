@@ -59,6 +59,22 @@ export default defineCms({
                   imageField({ label: "Cover", required: true }),
                   videoField(),
                   {
+                     name: "priColor",
+                     label: "Primary Color",
+                     widget: "color",
+                     default: "#FFFFFF",
+                     allowInput: true,
+                     required: true,
+                  },
+                  {
+                     name: "secColor",
+                     label: "Secondary Color",
+                     widget: "color",
+                     default: "#000000",
+                     allowInput: true,
+                     required: true,
+                  },
+                  {
                      name: "tags",
                      label: "Tags",
                      label_singular: "Tag",
