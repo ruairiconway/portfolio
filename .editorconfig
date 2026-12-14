@@ -10,3 +10,7 @@ trim_trailing_whitespace = true
 
 [*.md]
 trim_trailing_whitespace = false
+
+# YAML (and the YAML frontmatter Sveltia writes into content files) stays at 2
+[{*.{yml,yaml},content/**.md}]
+indent_size = 2
