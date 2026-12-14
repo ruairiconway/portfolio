@@ -3,22 +3,22 @@
 *,
 *::before,
 *::after {
-  box-sizing: border-box;
+   box-sizing: border-box;
 }
 
 body {
-  margin: 0;
-  background: clr(bg);
-  color: clr(fg);
-  font-family: $font-sans;
-  line-height: 1.6;
+   margin: 0;
+   background: clr(bg);
+   color: clr(fg);
+   font-family: $font-sans;
+   line-height: 1.6;
 }
 
 a {
-  color: inherit;
+   color: inherit;
 }
 
 img {
-  max-width: 100%;
-  height: auto;
+   max-width: 100%;
+   height: auto;
 }

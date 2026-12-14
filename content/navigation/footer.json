@@ -1,9 +1,9 @@
 {
-  "items": [
-    {
-      "label": "Blog",
-      "url": "/"
-    }
-  ],
-  "copyright": "All rights reserved."
+   "items": [
+      {
+         "label": "Blog",
+         "url": "/"
+      }
+   ],
+   "copyright": "All rights reserved."
 }

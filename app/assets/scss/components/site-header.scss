@@ -2,31 +2,31 @@
 // Abstracts ($variables, @include mixins) are auto-injected.
 
 .site-header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $grid-gutter;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1.5rem 0;
+   display: flex;
+   flex-wrap: wrap;
+   gap: $grid-gutter;
+   justify-content: space-between;
+   align-items: center;
+   padding: 1.5rem 0;
 }
 
 .brand {
-  font-weight: 700;
-  text-decoration: none;
+   font-weight: 700;
+   text-decoration: none;
 
-  &__logo {
-    display: block;
-    height: 2rem;
-    width: auto;
-  }
+   &__logo {
+      display: block;
+      height: 2rem;
+      width: auto;
+   }
 }
 
 nav {
-  display: flex;
-  gap: $grid-gutter;
+   display: flex;
+   gap: $grid-gutter;
 
-  a.router-link-exact-active {
-    text-decoration-color: clr(accent);
-    text-decoration-thickness: 2px;
-  }
+   a.router-link-exact-active {
+      text-decoration-color: clr(accent);
+      text-decoration-thickness: 2px;
+   }
 }

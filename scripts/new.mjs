@@ -17,11 +17,11 @@ import { fileURLToPath } from 'node:url'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 const USAGE = `Usage:
-  pnpm new block <Name> [--dry-run]`
+   pnpm new block <Name> [--dry-run]`
 
 function fail(message) {
-  console.error(`\n  ${message}\n\n${USAGE}\n`)
-  process.exit(1)
+   console.error(`\n  ${message}\n\n${USAGE}\n`)
+   process.exit(1)
 }
 
 // ── Arguments ────────────────────────────────────────────────────────────────
@@ -47,33 +47,33 @@ const label = type.replace(/-/g, ' ').replace(/^./, (char) => char.toUpperCase()
 const typeName = `${name}Block`
 
 const paths = {
-  cms: `cms/components/blocks/${name}.ts`,
-  vue: `app/components/blocks/${name}.vue`,
-  scss: `app/assets/scss/components/blocks/${type}.scss`, // kebab-case, like all SCSS files
+   cms: `cms/components/blocks/${name}.ts`,
+   vue: `app/components/blocks/${name}.vue`,
+   scss: `app/assets/scss/components/blocks/${type}.scss`, // kebab-case, like all SCSS files
 }
 
 // ── File contents ────────────────────────────────────────────────────────────
 
 const files = new Map([
-  [
-    paths.cms,
-    `// Mirrors ${paths.vue}.
+   [
+      paths.cms,
+      `// Mirrors ${paths.vue}.
 // Type: "${type}" -> <Block${name}>. Types: import type { ${typeName} } from '#cms'
 import { defineBlock } from '../../../modules/cms/define'
 
 export default defineBlock({
-  label: '${label}',
-  fields: [{ name: 'heading', label: 'Heading', widget: 'string' }],
+   label: '${label}',
+   fields: [{ name: 'heading', label: 'Heading', widget: 'string' }],
 })
 `,
-  ],
-  [
-    paths.vue,
-    `<template>
-  <!-- One root element: it gets the block's Anchor ID as its id (BlockRenderer). -->
-  <section class="${type}">
-    <h2>{{ block.heading }}</h2>
-  </section>
+   ],
+   [
+      paths.vue,
+      `<template>
+   <!-- One root element: it gets the block's Anchor ID as its id (BlockRenderer). -->
+   <section class="${type}">
+      <h2>{{ block.heading }}</h2>
+   </section>
 </template>
 
 <script setup lang="ts">
@@ -85,17 +85,17 @@ defineProps<{ block: ${typeName} }>()
 
 <style lang="scss" scoped src="${relative(dirname(paths.vue), paths.scss)}"></style>
 `,
-  ],
-  [
-    paths.scss,
-    `// Styles for ${paths.vue} (scoped).
+   ],
+   [
+      paths.scss,
+      `// Styles for ${paths.vue} (scoped).
 // Abstracts ($variables, @include mixins) are auto-injected.
 
 .${type} {
-  padding: $grid-gutter * 2 0;
+   padding: $grid-gutter * 2 0;
 }
 `,
-  ],
+   ],
 ])
 
 // ── Write ────────────────────────────────────────────────────────────────────
@@ -105,16 +105,16 @@ if (clashes.length) fail(`Already exists, nothing was written:\n  ${clashes.join
 
 console.log(`\n${dryRun ? 'Would create' : 'Created'} block ${name} (type "${type}"):`)
 for (const [file, contents] of files) {
-  if (!dryRun) {
-    mkdirSync(dirname(join(ROOT, file)), { recursive: true })
-    writeFileSync(join(ROOT, file), contents)
-  }
-  console.log(`  + ${file}`)
+   if (!dryRun) {
+      mkdirSync(dirname(join(ROOT, file)), { recursive: true })
+      writeFileSync(join(ROOT, file), contents)
+   }
+   console.log(`  + ${file}`)
 }
 
 console.log(`
 Next:
-  - Edit its fields in ${paths.cms}.
-  - It's in the CMS block picker under each page's Page content, and <Block${name}> renders it.
-  - Types and the CMS config regenerate when \`pnpm dev\` restarts (automatic if it's running) or on \`pnpm typecheck\`.
+   - Edit its fields in ${paths.cms}.
+   - It's in the CMS block picker under each page's Page content, and <Block${name}> renders it.
+   - Types and the CMS config regenerate when \`pnpm dev\` restarts (automatic if it's running) or on \`pnpm typecheck\`.
 `)

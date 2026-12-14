@@ -2,13 +2,13 @@
 // Not scoped, so these classes work in every page and component.
 
 .layout {
-  max-width: $max-width;
-  margin: 0 auto;
-  padding: 0 $grid-gutter;
+   max-width: $max-width;
+   margin: 0 auto;
+   padding: 0 $grid-gutter;
 }
 
 .meta {
-  display: block;
-  color: clr(muted);
-  font-size: 0.875rem;
+   display: block;
+   color: clr(muted);
+   font-size: 0.875rem;
 }

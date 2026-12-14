@@ -14,32 +14,32 @@ import { defineEmbed, defineField } from "../../../modules/cms/define";
 
 // The image and its description, named after CmsImage's props.
 const fields = [
-  defineField({ name: "image", label: "Image", widget: "image" }),
-  defineField({
-    name: "alt",
-    label: "Description",
-    widget: "string",
-    required: false,
-    hint: "Describe the image for screen readers and search engines. Leave empty if it's purely decorative.",
-  }),
+   defineField({ name: "image", label: "Image", widget: "image" }),
+   defineField({
+      name: "alt",
+      label: "Description",
+      widget: "string",
+      required: false,
+      hint: "Describe the image for screen readers and search engines. Leave empty if it's purely decorative.",
+   }),
 ];
 
 const image = defineField({
-  name: "image",
-  label: "Image",
-  widget: "object",
-  required: false,
-  summary: "{{alt}}",
-  fields,
+   name: "image",
+   label: "Image",
+   widget: "object",
+   required: false,
+   summary: "{{alt}}",
+   fields,
 });
 
 export default image;
 
 export const embed = defineEmbed({
-  label: "Image",
-  icon: "image",
-  mode: "dialog",
-  thumbnail: "image",
-  summary: "{{alt}}",
-  fields,
+   label: "Image",
+   icon: "image",
+   mode: "dialog",
+   thumbnail: "image",
+   summary: "{{alt}}",
+   fields,
 });

@@ -31,20 +31,20 @@ type ScopeSetup = (scope: Scope) => (() => void) | void
  * object (e.g. a manually added event listener).
  */
 export function useAnime(root: MaybeRefOrGetter<HTMLElement | null | undefined>, setup: ScopeSetup) {
-  const scope = shallowRef<Scope>()
+   const scope = shallowRef<Scope>()
 
-  onMounted(() => {
-    // anime.js types the scope argument as optional, but always passes it.
-    scope.value = createScope({
-      root: toValue(root) ?? undefined,
-      mediaQueries: { reduceMotion: '(prefers-reduced-motion: reduce)' },
-    }).add((self) => setup(self!))
-  })
+   onMounted(() => {
+      // anime.js types the scope argument as optional, but always passes it.
+      scope.value = createScope({
+         root: toValue(root) ?? undefined,
+         mediaQueries: { reduceMotion: '(prefers-reduced-motion: reduce)' },
+      }).add((self) => setup(self!))
+   })
 
-  onBeforeUnmount(() => {
-    scope.value?.revert()
-    scope.value = undefined
-  })
+   onBeforeUnmount(() => {
+      scope.value?.revert()
+      scope.value = undefined
+   })
 
-  return scope
+   return scope
 }

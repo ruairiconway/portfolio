@@ -4,10 +4,10 @@
 // https://videojs.org/docs/framework/html/guides/customize-skins
 
 video-neutral-skin {
-  display: block;
-  width: 100%;
-  // aspect-ratio is set from the aspectRatio prop.
+   display: block;
+   width: 100%;
+   // aspect-ratio is set from the aspectRatio prop.
 
-  // Crop the poster to fill the frame (the skin's default letterboxes it).
-  --media-object-fit: cover;
+   // Crop the poster to fill the frame (the skin's default letterboxes it).
+   --media-object-fit: cover;
 }

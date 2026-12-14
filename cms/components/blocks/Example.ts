@@ -7,6 +7,6 @@ import { defineBlock } from "../../../modules/cms/define";
 import richText from "../partials/CmsRichText";
 
 export default defineBlock({
-  label: "Example",
-  fields: [richText],
+   label: "Example",
+   fields: [richText],
 });

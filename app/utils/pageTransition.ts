@@ -20,34 +20,34 @@ const targets = (page: Element) => [page, ...document.querySelectorAll('[data-pa
  * To change it per page, set `definePageMeta({ pageTransition: … })` in that page.
  */
 export const pageTransition: TransitionProps = {
-  mode: 'out-in',
-  css: false,
+   mode: 'out-in',
+   css: false,
 
-  onLeave(el, done) {
-    if (reducedMotion()) return done()
-    // The page is removed afterwards. The other targets stay hidden (opacity 0)
-    // until onEnter fades them back in.
-    animate(targets(el), { opacity: [1, 0], duration: 180, ease: 'in(2)', onComplete: () => done() })
-  },
+   onLeave(el, done) {
+      if (reducedMotion()) return done()
+      // The page is removed afterwards. The other targets stay hidden (opacity 0)
+      // until onEnter fades them back in.
+      animate(targets(el), { opacity: [1, 0], duration: 180, ease: 'in(2)', onComplete: () => done() })
+   },
 
-  onEnter(el, done) {
-    if (reducedMotion()) return done()
-    const elements = targets(el) as HTMLElement[]
-    animate(elements, {
-      opacity: [0, 1],
-      y: ['0.5rem', 0],
-      duration: 320,
-      ease: 'out(3)',
-      onComplete: () => {
-        // Remove the inline styles, so nothing is left with a `transform`
-        // (which would break `position: fixed` inside it), and the opacity: 0
-        // onLeave left on the elements outside the page.
-        for (const element of elements) {
-          element.style.removeProperty('opacity')
-          element.style.removeProperty('transform')
-        }
-        done()
-      },
-    })
-  },
+   onEnter(el, done) {
+      if (reducedMotion()) return done()
+      const elements = targets(el) as HTMLElement[]
+      animate(elements, {
+         opacity: [0, 1],
+         y: ['0.5rem', 0],
+         duration: 320,
+         ease: 'out(3)',
+         onComplete: () => {
+            // Remove the inline styles, so nothing is left with a `transform`
+            // (which would break `position: fixed` inside it), and the opacity: 0
+            // onLeave left on the elements outside the page.
+            for (const element of elements) {
+               element.style.removeProperty('opacity')
+               element.style.removeProperty('transform')
+            }
+            done()
+         },
+      })
+   },
 }

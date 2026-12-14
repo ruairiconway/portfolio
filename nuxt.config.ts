@@ -6,128 +6,128 @@
 const videoJsElements = new Set(['video-player', 'video-neutral-skin', 'site-lazy-video'])
 
 export default defineNuxtConfig({
-  compatibilityDate: '2026-11-01',
-  devtools: { enabled: true },
+   compatibilityDate: '2026-11-01',
+   devtools: { enabled: true },
 
-  // lenis/nuxt registers <VueLenis> and useLenis() (smooth scrolling, see app.vue).
-  // @nuxt/image resizes images (see <CmsImage>): Netlify's Image CDN on Netlify
-  // (detected automatically), IPX locally.
-  modules: ['@nuxt/content', 'lenis/nuxt', '@nuxt/image', '@nuxt/fonts'],
+   // lenis/nuxt registers <VueLenis> and useLenis() (smooth scrolling, see app.vue).
+   // @nuxt/image resizes images (see <CmsImage>): Netlify's Image CDN on Netlify
+   // (detected automatically), IPX locally.
+   modules: ['@nuxt/content', 'lenis/nuxt', '@nuxt/image', '@nuxt/fonts'],
 
-  vue: {
-    compilerOptions: {
-      isCustomElement: (tag) => videoJsElements.has(tag),
-    },
-  },
-
-  image: {
-    quality: 80,
-    // The breakpoint names for `sizes` (e.g. "phone:100vw tablet:720px").
-    // Same as $breakpoints in app/assets/scss/abstracts/_variables.scss.
-    screens: { phone: 480, tablet: 768, desktop: 1024, max: 1800 },
-  },
-
-  // Fonts come only from files in app/assets/fonts/, never from an online
-  // service. Use a family in SCSS (font-family: 'BrandSans') and @nuxt/fonts
-  // writes its @font-face rules and a size-matched fallback from the filenames.
-  fonts: {
-    local: { dirs: ['app/assets/fonts'] },
-    providers: {
-      google: false,
-      googleicons: false,
-      bunny: false,
-      fontshare: false,
-      fontsource: false,
-      adobe: false,
-      npm: false,
-    },
-  },
-
-  // lenis.css: required base styles for Lenis. main.scss: tokens + reset.
-  // app.scss: styles for app/app.vue (the root component can't use
-  // <style src> without losing SSR inlining).
-  css: ['lenis/dist/lenis.css', '~/assets/scss/main.scss', '~/assets/scss/app.scss'],
-
-  // Page blocks are registered globally so <BlockRenderer> can resolve them by
-  // name: app/components/blocks/Quote.vue -> <BlockQuote>. Partials keep their
-  // own names: app/components/partials/CmsImage.vue -> <CmsImage>.
-  components: [
-    { path: '~/components/blocks', prefix: 'Block', global: true },
-    { path: '~/components/partials', pathPrefix: false },
-    '~/components',
-  ],
-
-  // Override with NUXT_PUBLIC_* env vars, e.g. NUXT_PUBLIC_SITE_URL.
-  runtimeConfig: {
-    public: {
-      // Netlify sets URL on every build, so no env var is needed there.
-      siteUrl: process.env.URL ?? 'http://localhost:3000',
-    },
-  },
-
-  // Make SCSS variables & mixins available in every <style lang="scss"> block.
-  vite: {
-    // Pre-bundle client dependencies that Vite would otherwise only discover on
-    // the first page load in dev, which triggers a full page reload.
-    optimizeDeps: {
-      include: ['animejs'],
-    },
-    css: {
-      preprocessorOptions: {
-        scss: {
-          additionalData: '@use "~/assets/scss/abstracts" as *;\n',
-        },
+   vue: {
+      compilerOptions: {
+         isCustomElement: (tag) => videoJsElements.has(tag),
       },
-    },
-  },
+   },
 
-  content: {
-    // Use Node's built-in SQLite (Node >= 22.5) so no native module needs compiling.
-    experimental: { sqliteConnector: 'native' },
-  },
+   image: {
+      quality: 80,
+      // The breakpoint names for `sizes` (e.g. "phone:100vw tablet:720px").
+      // Same as $breakpoints in app/assets/scss/abstracts/_variables.scss.
+      screens: { phone: 480, tablet: 768, desktop: 1024, max: 1800 },
+   },
 
-  // Static site generation. Every page and post is added to the prerender list
-  // by modules/prerender-content.ts, and the crawler follows internal links
-  // from there. Add any other unlinked routes here.
-  nitro: {
-    prerender: {
-      crawlLinks: true,
-      routes: ['/'],
-      // Never let the crawler write over the CMS admin page in public/admin.
-      ignore: ['/admin'],
-    },
-  },
+   // Fonts come only from files in app/assets/fonts/, never from an online
+   // service. Use a family in SCSS (font-family: 'BrandSans') and @nuxt/fonts
+   // writes its @font-face rules and a size-matched fallback from the filenames.
+   fonts: {
+      local: { dirs: ['app/assets/fonts'] },
+      providers: {
+         google: false,
+         googleicons: false,
+         bunny: false,
+         fontshare: false,
+         fontsource: false,
+         adobe: false,
+         npm: false,
+      },
+   },
 
-  app: {
-    head: {
-      htmlAttrs: { lang: 'en' },
-      meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
-    },
-  },
+   // lenis.css: required base styles for Lenis. main.scss: tokens + reset.
+   // app.scss: styles for app/app.vue (the root component can't use
+   // <style src> without losing SSR inlining).
+   css: ['lenis/dist/lenis.css', '~/assets/scss/main.scss', '~/assets/scss/app.scss'],
 
-  // Type-check the CMS config in cms/ (Node-side code, like modules/).
-  typescript: {
-    nodeTsConfig: { include: ['../cms/**/*'] },
-  },
+   // Page blocks are registered globally so <BlockRenderer> can resolve them by
+   // name: app/components/blocks/Quote.vue -> <BlockQuote>. Partials keep their
+   // own names: app/components/partials/CmsImage.vue -> <CmsImage>.
+   components: [
+      { path: '~/components/blocks', prefix: 'Block', global: true },
+      { path: '~/components/partials', pathPrefix: false },
+      '~/components',
+   ],
 
-  hooks: {
-    // Nuxt (4.7.1) still sets Vite's deprecated `css.devSourcemap`, which makes
-    // Vite 8 warn on every start. Move it to `dev.sourcemap.css`, its
-    // replacement, so CSS sourcemaps work the same without the warning.
-    // Remove this once Nuxt sets dev.sourcemap itself.
-    'vite:extendConfig'(config) {
-      const css = config.css?.devSourcemap
-      if (css === undefined) return
-      delete config.css!.devSourcemap
-      const current = config.dev?.sourcemap
-      // Object.assign: Nuxt's type marks `dev` read-only, but the hook is
-      // meant for changing the config.
-      Object.assign(config, {
-        dev: {
-          ...config.dev,
-          sourcemap: typeof current === 'object' ? { ...current, css } : { js: current ?? true, css },
-        },
-      })
-    },
-  },
+   // Override with NUXT_PUBLIC_* env vars, e.g. NUXT_PUBLIC_SITE_URL.
+   runtimeConfig: {
+      public: {
+         // Netlify sets URL on every build, so no env var is needed there.
+         siteUrl: process.env.URL ?? 'http://localhost:3000',
+      },
+   },
+
+   // Make SCSS variables & mixins available in every <style lang="scss"> block.
+   vite: {
+      // Pre-bundle client dependencies that Vite would otherwise only discover on
+      // the first page load in dev, which triggers a full page reload.
+      optimizeDeps: {
+         include: ['animejs'],
+      },
+      css: {
+         preprocessorOptions: {
+            scss: {
+               additionalData: '@use "~/assets/scss/abstracts" as *;\n',
+            },
+         },
+      },
+   },
+
+   content: {
+      // Use Node's built-in SQLite (Node >= 22.5) so no native module needs compiling.
+      experimental: { sqliteConnector: 'native' },
+   },
+
+   // Static site generation. Every page and post is added to the prerender list
+   // by modules/prerender-content.ts, and the crawler follows internal links
+   // from there. Add any other unlinked routes here.
+   nitro: {
+      prerender: {
+         crawlLinks: true,
+         routes: ['/'],
+         // Never let the crawler write over the CMS admin page in public/admin.
+         ignore: ['/admin'],
+      },
+   },
+
+   app: {
+      head: {
+         htmlAttrs: { lang: 'en' },
+         meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
+      },
+   },
+
+   // Type-check the CMS config in cms/ (Node-side code, like modules/).
+   typescript: {
+      nodeTsConfig: { include: ['../cms/**/*'] },
+   },
+
+   hooks: {
+      // Nuxt (4.7.1) still sets Vite's deprecated `css.devSourcemap`, which makes
+      // Vite 8 warn on every start. Move it to `dev.sourcemap.css`, its
+      // replacement, so CSS sourcemaps work the same without the warning.
+      // Remove this once Nuxt sets dev.sourcemap itself.
+      'vite:extendConfig'(config) {
+         const css = config.css?.devSourcemap
+         if (css === undefined) return
+         delete config.css!.devSourcemap
+         const current = config.dev?.sourcemap
+         // Object.assign: Nuxt's type marks `dev` read-only, but the hook is
+         // meant for changing the config.
+         Object.assign(config, {
+            dev: {
+               ...config.dev,
+               sourcemap: typeof current === 'object' ? { ...current, css } : { js: current ?? true, css },
+            },
+         })
+      },
+   },
 })

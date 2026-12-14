@@ -3,13 +3,13 @@
 
 // Usage: @include mq(tablet) { ... } (names in $breakpoints, abstracts/_variables.scss)
 @mixin mq($name) {
-  @media (min-width: map.get($breakpoints, $name)) {
-    @content;
-  }
+   @media (min-width: map.get($breakpoints, $name)) {
+      @content;
+   }
 }
 
 @mixin dark {
-  @media (prefers-color-scheme: dark) {
-    @content;
-  }
+   @media (prefers-color-scheme: dark) {
+      @content;
+   }
 }

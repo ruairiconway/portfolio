@@ -1,30 +1,30 @@
 <template>
-  <template v-if="image?.src">
-    <img
-      v-if="isSvg"
-      :class="classes"
-      :src="image.src"
-      :alt="alt"
-      :width="image.width"
-      :height="image.height"
-      :loading="loading"
-      :fetchpriority="fetchpriority"
-      decoding="async"
-    />
-    <NuxtImg
-      v-else
-      :class="classes"
-      :src="image.src"
-      :alt="alt"
-      :width="image.width"
-      :height="image.height"
-      :sizes="sizes"
-      format="webp"
-      :loading="loading"
-      :fetchpriority="fetchpriority"
-      decoding="async"
-    />
-  </template>
+   <template v-if="image?.src">
+      <img
+         v-if="isSvg"
+         :class="classes"
+         :src="image.src"
+         :alt="alt"
+         :width="image.width"
+         :height="image.height"
+         :loading="loading"
+         :fetchpriority="fetchpriority"
+         decoding="async"
+      />
+      <NuxtImg
+         v-else
+         :class="classes"
+         :src="image.src"
+         :alt="alt"
+         :width="image.width"
+         :height="image.height"
+         :sizes="sizes"
+         format="webp"
+         :loading="loading"
+         :fetchpriority="fetchpriority"
+         decoding="async"
+      />
+   </template>
 </template>
 
 <script setup lang="ts">
@@ -47,25 +47,25 @@
 import type { CmsImage } from '#cms'
 
 const props = withDefaults(
-  defineProps<{
-    image?: CmsImage
-    /** Describe the image. Empty (the default) marks it as purely decorative. */
-    alt?: string
-    /**
-     * Rendered width from each breakpoint up, e.g. "phone:100vw tablet:400px". Always
-     * prefix sizes with a breakpoint: an unprefixed size makes @nuxt/image add
-     * 1px-wide variants. The layout is at most ~704px wide (44rem).
-     */
-    sizes?: string
-    priority?: boolean
-    /**
-     * Fill the container (width and height 100%) with object-fit: 'cover' crops
-     * to fill it, 'contain' fits the whole image inside it. Without `fit`, the
-     * image keeps its own proportions.
-     */
-    fit?: 'cover' | 'contain'
-  }>(),
-  { alt: '', sizes: 'phone:100vw tablet:720px', priority: false },
+   defineProps<{
+      image?: CmsImage
+      /** Describe the image. Empty (the default) marks it as purely decorative. */
+      alt?: string
+      /**
+       * Rendered width from each breakpoint up, e.g. "phone:100vw tablet:400px". Always
+       * prefix sizes with a breakpoint: an unprefixed size makes @nuxt/image add
+       * 1px-wide variants. The layout is at most ~704px wide (44rem).
+       */
+      sizes?: string
+      priority?: boolean
+      /**
+       * Fill the container (width and height 100%) with object-fit: 'cover' crops
+       * to fill it, 'contain' fits the whole image inside it. Without `fit`, the
+       * image keeps its own proportions.
+       */
+      fit?: 'cover' | 'contain'
+   }>(),
+   { alt: '', sizes: 'phone:100vw tablet:720px', priority: false },
 )
 
 const isSvg = computed(() => /\.svg(\?|$)/i.test(props.image?.src ?? ''))

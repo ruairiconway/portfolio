@@ -18,11 +18,11 @@ export const PLAYER_SOURCES = ['video', 'youtube', 'vimeo', 'mux'] as const sati
 export type PlayerSource = (typeof PLAYER_SOURCES)[number]
 
 export interface VideoSource {
-  /** The URL or site path to give the player. */
-  src: string
-  type: PlayerSource
-  /** A thumbnail URL, for sources that have a predictable one (YouTube). */
-  thumbnail?: string
+   /** The URL or site path to give the player. */
+   src: string
+   type: PlayerSource
+   /** A thumbnail URL, for sources that have a predictable one (YouTube). */
+   thumbnail?: string
 }
 
 // Vimeo collection links (channels, groups, showcases, albums) that point at
@@ -35,46 +35,46 @@ const VIMEO_COLLECTION = /^\/(?:channels|groups|album|showcase)\/[^/]+\/(?:video
 const YOUTUBE_ID = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/
 
 function normalize(value: string): string | null {
-  // An uploaded file: a site path, e.g. /videos/uploads/clip.mp4.
-  if (value.startsWith('/') && !value.startsWith('//')) return value
+   // An uploaded file: a site path, e.g. /videos/uploads/clip.mp4.
+   if (value.startsWith('/') && !value.startsWith('//')) return value
 
-  if (!value.startsWith('https://')) return null
-  let url: URL
-  try {
-    url = new URL(value)
-  } catch {
-    return null
-  }
+   if (!value.startsWith('https://')) return null
+   let url: URL
+   try {
+      url = new URL(value)
+   } catch {
+      return null
+   }
 
-  if (/(^|\.)vimeo\.com$/.test(url.hostname)) {
-    const match = url.pathname.match(VIMEO_COLLECTION)
-    if (match) return `https://vimeo.com/${match[1]}${match[2] ? `/${match[2]}` : ''}`
-  }
+   if (/(^|\.)vimeo\.com$/.test(url.hostname)) {
+      const match = url.pathname.match(VIMEO_COLLECTION)
+      if (match) return `https://vimeo.com/${match[1]}${match[2] ? `/${match[2]}` : ''}`
+   }
 
-  // YouTube videos play in privacy-enhanced mode (no cookies until playback),
-  // which the player uses when given a youtube-nocookie.com link. Playlists
-  // are left as they are.
-  const isYouTube = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(url.hostname)
-  const youtube = isYouTube && !url.searchParams.has('list') && url.toString().match(YOUTUBE_ID)
-  if (youtube) {
-    const start = url.searchParams.get('t')
-    return `https://www.youtube-nocookie.com/embed/${youtube[1]}${start ? `?t=${encodeURIComponent(start)}` : ''}`
-  }
+   // YouTube videos play in privacy-enhanced mode (no cookies until playback),
+   // which the player uses when given a youtube-nocookie.com link. Playlists
+   // are left as they are.
+   const isYouTube = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(url.hostname)
+   const youtube = isYouTube && !url.searchParams.has('list') && url.toString().match(YOUTUBE_ID)
+   if (youtube) {
+      const start = url.searchParams.get('t')
+      return `https://www.youtube-nocookie.com/embed/${youtube[1]}${start ? `?t=${encodeURIComponent(start)}` : ''}`
+   }
 
-  return url.toString()
+   return url.toString()
 }
 
 export function resolveVideoSource(value: string | undefined): VideoSource | null {
-  const src = normalize(value?.trim() ?? '')
-  if (!src) return null
+   const src = normalize(value?.trim() ?? '')
+   if (!src) return null
 
-  const type = resolveAdapterType(src)
-  if (!type || !(PLAYER_SOURCES as readonly string[]).includes(type)) return null
+   const type = resolveAdapterType(src)
+   if (!type || !(PLAYER_SOURCES as readonly string[]).includes(type)) return null
 
-  const youtube = type === 'youtube' ? src.match(YOUTUBE_ID) : null
-  return {
-    src,
-    type: type as PlayerSource,
-    thumbnail: youtube ? `https://i.ytimg.com/vi/${youtube[1]}/hqdefault.jpg` : undefined,
-  }
+   const youtube = type === 'youtube' ? src.match(YOUTUBE_ID) : null
+   return {
+      src,
+      type: type as PlayerSource,
+      thumbnail: youtube ? `https://i.ytimg.com/vi/${youtube[1]}/hqdefault.jpg` : undefined,
+   }
 }

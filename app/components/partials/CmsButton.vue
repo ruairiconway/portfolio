@@ -1,13 +1,13 @@
 <template>
-  <NuxtLink
-    v-if="text && href"
-    :to="href"
-    :target="newWindow ? '_blank' : undefined"
-    :rel="newWindow ? 'noopener noreferrer' : undefined"
-    class="cms-button"
-  >
-    {{ text }}<span v-if="newWindow" class="cms-button__new-tab">(opens in a new tab)</span>
-  </NuxtLink>
+   <NuxtLink
+      v-if="text && href"
+      :to="href"
+      :target="newWindow ? '_blank' : undefined"
+      :rel="newWindow ? 'noopener noreferrer' : undefined"
+      class="cms-button"
+   >
+      {{ text }}<span v-if="newWindow" class="cms-button__new-tab">(opens in a new tab)</span>
+   </NuxtLink>
 </template>
 
 <script setup lang="ts">
@@ -29,20 +29,20 @@
 import type { CmsButtonField } from '#cms'
 
 const props = defineProps<{
-  text?: string
-  link?: CmsButtonField['link']
-  newWindow?: boolean
+   text?: string
+   link?: CmsButtonField['link']
+   newWindow?: boolean
 }>()
 
 const href = computed(() => {
-  const link = props.link
-  if (link?.type === 'external') return link.url || undefined
-  if (link?.type === 'page') {
-    const anchor = link.anchor?.replace(/^#/, '')
-    const hash = anchor ? `#${anchor}` : ''
-    return link.page ? `${link.page}${hash}` : hash || undefined
-  }
-  return undefined
+   const link = props.link
+   if (link?.type === 'external') return link.url || undefined
+   if (link?.type === 'page') {
+      const anchor = link.anchor?.replace(/^#/, '')
+      const hash = anchor ? `#${anchor}` : ''
+      return link.page ? `${link.page}${hash}` : hash || undefined
+   }
+   return undefined
 })
 </script>
 

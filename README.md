@@ -34,56 +34,56 @@ The CMS config (`cms/`) and the styles (`app/assets/scss/`) mirror `app/`. Anyth
 
 ```
 cms/                      # Sveltia CMS config, split to mirror app/
-  config.ts               # backend, media, sidebar order   (≈ nuxt.config.ts)
-  app.ts                  # Site settings + SEO singletons  (≈ app/app.vue)
-  pages/                  # one file per page that has CMS fields
-  components/             # one file per component that has CMS fields
-    blocks/               # one file per page block
-    partials/             # shared fields and rich text embeds, each with a matching component
-  fields/                 # shared fields used by several collections (seo.ts)
+   config.ts               # backend, media, sidebar order   (≈ nuxt.config.ts)
+   app.ts                  # Site settings + SEO singletons  (≈ app/app.vue)
+   pages/                  # one file per page that has CMS fields
+   components/             # one file per component that has CMS fields
+      blocks/               # one file per page block
+      partials/             # shared fields and rich text embeds, each with a matching component
+   fields/                 # shared fields used by several collections (seo.ts)
 app/
-  app.vue                 # layout shell, favicon, global SEO defaults
-  components/
-    AlertBanner.vue, SiteHeader.vue, SiteFooter.vue
-    partials/             # reusable pieces, used by name (<CmsImage>, no prefix)
-      BlockRenderer.vue   # renders a page's blocks
-      CmsImage.vue        # renders any CMS image field (sizes, dimensions, lazy loading)
-      CmsRichText.vue     # renders rich text / Markdown fields, with text styles
-      CmsVideo.vue        # renders the video field (cms/components/partials/CmsVideo.ts)
-      VideoJsPlayer.client.vue  # Video.js 10 player, used by CmsVideo
-    blocks/               # page blocks, e.g. Quote.vue -> <BlockQuote>. Example.vue is a placeholder
-  composables/            # usePageSeo, useSiteSettings
-  error.vue               # 404 / error page
-  pages/
-    [...slug].vue         # block-based pages from content/pages/*.md
-    blog/index.vue        # post listing
-    blog/[slug].vue       # posts from content/posts/*.md
-  assets/scss/
-    abstracts/            # variables, mixins, functions (no CSS output); auto-injected
-    base/                 # :root tokens, reset
-    main.scss             # global foundations
-    app.scss              # styles for app.vue
-    components/, pages/   # mirror app/components and app/pages
+   app.vue                 # layout shell, favicon, global SEO defaults
+   components/
+      AlertBanner.vue, SiteHeader.vue, SiteFooter.vue
+      partials/             # reusable pieces, used by name (<CmsImage>, no prefix)
+         BlockRenderer.vue   # renders a page's blocks
+         CmsImage.vue        # renders any CMS image field (sizes, dimensions, lazy loading)
+         CmsRichText.vue     # renders rich text / Markdown fields, with text styles
+         CmsVideo.vue        # renders the video field (cms/components/partials/CmsVideo.ts)
+         VideoJsPlayer.client.vue  # Video.js 10 player, used by CmsVideo
+      blocks/               # page blocks, e.g. Quote.vue -> <BlockQuote>. Example.vue is a placeholder
+   composables/            # usePageSeo, useSiteSettings
+   error.vue               # 404 / error page
+   pages/
+      [...slug].vue         # block-based pages from content/pages/*.md
+      blog/index.vue        # post listing
+      blog/[slug].vue       # posts from content/posts/*.md
+   assets/scss/
+      abstracts/            # variables, mixins, functions (no CSS output); auto-injected
+      base/                 # :root tokens, reset
+      main.scss             # global foundations
+      app.scss              # styles for app.vue
+      components/, pages/   # mirror app/components and app/pages
 content/
-  pages/                  # URL comes from each file's `path` (e.g. path: /about)
-  navigation/             # "Navigation" collection in the CMS
-    alert-banner.json     # site-wide announcement bar (off by default)
-    header.json           # header links
-    footer.json           # footer links + copyright text
-  settings/               # global settings, each a CMS singleton
-    site.json             # site name, logo, favicon
-    seo.json              # SEO defaults: title separator, description, social image, noindex
+   pages/                  # URL comes from each file's `path` (e.g. path: /about)
+   navigation/             # "Navigation" collection in the CMS
+      alert-banner.json     # site-wide announcement bar (off by default)
+      header.json           # header links
+      footer.json           # footer links + copyright text
+   settings/               # global settings, each a CMS singleton
+      site.json             # site name, logo, favicon
+      seo.json              # SEO defaults: title separator, description, social image, noindex
 content.config.ts         # Nuxt Content collections: sources here, schemas generated from cms/
 modules/
-  cms/                    # builds public/admin/config.yml and the #cms types from cms/
-    define.ts             # defineCms, defineBlock, defineField, defineEmbed: typed helpers for cms/ files
-    embeds.ts             # rich text embeds: the Sveltia editor components and how they render
-  prerender-content.ts    # prerenders every page and post, linked or not
+   cms/                    # builds public/admin/config.yml and the #cms types from cms/
+      define.ts             # defineCms, defineBlock, defineField, defineEmbed: typed helpers for cms/ files
+      embeds.ts             # rich text embeds: the Sveltia editor components and how they render
+   prerender-content.ts    # prerenders every page and post, linked or not
 public/
-  admin/index.html        # Sveltia CMS app
-  admin/config.yml        # GENERATED from cms/ (git-ignored), don't edit
-  admin/editor-components.js  # GENERATED rich text embeds for Sveltia (git-ignored)
-  images/uploads/         # media uploaded through the CMS
+   admin/index.html        # Sveltia CMS app
+   admin/config.yml        # GENERATED from cms/ (git-ignored), don't edit
+   admin/editor-components.js  # GENERATED rich text embeds for Sveltia (git-ignored)
+   images/uploads/         # media uploaded through the CMS
 netlify.toml              # Netlify build settings
 ```
 
@@ -98,11 +98,11 @@ Each file in `cms/` is TypeScript and default-exports its part of the config thr
 import { defineBlock } from "../../../modules/cms/define";
 
 export default defineBlock({
-  label: "Quote",
-  fields: [
-    { name: "text", label: "Quote", widget: "text" },
-    { name: "author", label: "Author", widget: "string", required: false },
-  ],
+   label: "Quote",
+   fields: [
+      { name: "text", label: "Quote", widget: "text" },
+      { name: "author", label: "Author", widget: "string", required: false },
+   ],
 });
 ```
 
@@ -232,22 +232,22 @@ The block then appears in the CMS block picker, under each page's **Page content
 - Partials loaded with `@use` (like `base/`) don't get the injected abstracts (that's how Sass modules work). Begin each one with `@use '../abstracts' as *;`.
 - Keep `abstracts/` free of anything that outputs CSS. It's injected into every component, so any CSS there would be duplicated in each one.
 - **Colours** are defined in `$colors` in `abstracts/_variables.scss`, with dark mode values in `$colors-dark`. Use them with `clr(name, opacity)`, where the opacity is optional (0–1 or a percentage):
-  ```scss
-  color: clr(fg);
-  background: clr(black, 0.6);
-  ```
-  Each colour becomes a CSS custom property (`--color-fg`), so dark mode switches it in the browser, and `clr()` returns that property. With an opacity, it uses `color-mix()`, so see-through colours switch in dark mode too. An unknown colour name fails the build and lists the valid ones.
+   ```scss
+   color: clr(fg);
+   background: clr(black, 0.6);
+   ```
+   Each colour becomes a CSS custom property (`--color-fg`), so dark mode switches it in the browser, and `clr()` returns that property. With an opacity, it uses `color-mix()`, so see-through colours switch in dark mode too. An unknown colour name fails the build and lists the valid ones.
 
 **Layout grid.** The grid's settings are in `abstracts/_variables.scss`: `$grid-columns` (8), `$grid-columns-mobile` (4, below `$grid-breakpoint`), `$grid-gutter` and `$grid-outer-gutter`. Breakpoints are `phone` (480px), `tablet` (768px), `desktop` (1024px) and `max` (1800px), in `$breakpoints`. `@nuxt/image` uses the same names in `sizes` (`image.screens` in `nuxt.config.ts`). Size things to the grid with `width($columns, $grid-gutters, $outer-gutters: 0)`:
 
 ```scss
 .card {
-  width: width(3, 2); // 3 columns and the 2 gutters between them
-  margin-left: width(
-    1,
-    1,
-    1
-  ); // start at column 2: the page edge, one column and a gutter
+   width: width(3, 2); // 3 columns and the 2 gutters between them
+   margin-left: width(
+      1,
+      1,
+      1
+   ); // start at column 2: the page edge, one column and a gutter
 }
 ```
 
@@ -271,7 +271,7 @@ The block then appears in the CMS block picker, under each page's **Page content
 
 ```vue
 <template>
-  <div ref="root">…</div>
+   <div ref="root">…</div>
 </template>
 
 <script setup lang="ts">
@@ -279,15 +279,15 @@ import { animate, stagger } from "animejs";
 
 const root = useTemplateRef("root");
 const scope = useAnime(root, (scope) => {
-  if (scope.matches.reduceMotion) return;
-  animate(".card", {
-    opacity: [0, 1],
-    y: { from: "1rem" },
-    delay: stagger(80),
-  });
+   if (scope.matches.reduceMotion) return;
+   animate(".card", {
+      opacity: [0, 1],
+      y: { from: "1rem" },
+      delay: stagger(80),
+   });
 
-  // Callable later, e.g. @click="scope?.methods.pulse()"
-  scope.add("pulse", () => animate(".card", { scale: [1, 1.05, 1] }));
+   // Callable later, e.g. @click="scope?.methods.pulse()"
+   scope.add("pulse", () => animate(".card", { scale: [1, 1.05, 1] }));
 });
 </script>
 ```
@@ -346,13 +346,13 @@ To add it to a block, import it and add it to the block's fields (`import video 
 - **Player:** everything plays in [Video.js 10](https://videojs.org) (`<VideoJsPlayer>`, neutral skin), so controls look the same whatever the source. `app/utils/videoSource.ts` works out the kind of source; anything else renders nothing.
 - **Uploads** are committed to git, into `public/videos/uploads/`, like images. Every upload stays in the repo's history for good, and a file plays at one quality for everyone, so keep uploads short and compressed (the field allows up to 50 MB; GitHub refuses files over 100 MB). Use Mux, YouTube or Vimeo for anything long.
 - **Links:**
-  - **Vimeo:** any video link works, including channel, showcase, album and group links and unlisted videos. They're rewritten to the video's own link, since Video.js only accepts that.
-  - **YouTube:** videos play in privacy-enhanced mode (`youtube-nocookie.com`).
-  - **Embed restrictions:** if a video's owner limits where it can be embedded, YouTube or Vimeo refuses to play it on your domain. Check the video's embed settings.
+   - **Vimeo:** any video link works, including channel, showcase, album and group links and unlisted videos. They're rewritten to the video's own link, since Video.js only accepts that.
+   - **YouTube:** videos play in privacy-enhanced mode (`youtube-nocookie.com`).
+   - **Embed restrictions:** if a video's owner limits where it can be embedded, YouTube or Vimeo refuses to play it on your domain. Check the video's embed settings.
 - **Loading:**
-  - **Scripts:** the player is a separate chunk that only loads on pages with a video, and the code for each kind of source (Vimeo's SDK, YouTube's embed, Mux's streaming engine) is its own chunk, downloaded only when a video needs it.
-  - **With a poster** (the poster image, or YouTube's thumbnail), nothing is fetched until someone presses play.
-  - **Without one,** the video's first frame or Vimeo's thumbnail loads straight away.
+   - **Scripts:** the player is a separate chunk that only loads on pages with a video, and the code for each kind of source (Vimeo's SDK, YouTube's embed, Mux's streaming engine) is its own chunk, downloaded only when a video needs it.
+   - **With a poster** (the poster image, or YouTube's thumbnail), nothing is fetched until someone presses play.
+   - **Without one,** the video's first frame or Vimeo's thumbnail loads straight away.
 - **Styling:** restyle the controls in `app/assets/scss/components/partials/video-js-player.scss` (see [Customize skins](https://videojs.org/docs/framework/html/guides/customize-skins)). The custom element tags are listed in `videoJsElements` in `nuxt.config.ts`.
 - **More sources:** Video.js supports more (Wistia, Cloudflare Stream, HLS, DASH, Twitch…). To add one, install its package (e.g. `@videojs/wistia-video`), add it to the media list in `VideoJsPlayer.client.vue` and to `PLAYER_SOURCES` in `app/utils/videoSource.ts`.
 
@@ -381,20 +381,20 @@ fields: [richText]; // saved as `body`
 1. Make the partial, `app/components/partials/CmsQuote.vue`, with the props it needs (e.g. `text` and `author`).
 2. In `cms/components/partials/CmsQuote.ts`, export an embed whose field names match those props:
 
-   ```ts
-   import { defineEmbed } from "../../../modules/cms/define";
+    ```ts
+    import { defineEmbed } from "../../../modules/cms/define";
 
-   export const embed = defineEmbed({
-     label: "Quote",
-     icon: "format_quote",
-     mode: "dialog", // a compact placeholder in the text; click to edit
-     summary: "{{text}}",
-     fields: [
-       { name: "text", label: "Quote", widget: "text" },
-       { name: "author", label: "Author", widget: "string", required: false },
-     ],
-   });
-   ```
+    export const embed = defineEmbed({
+       label: "Quote",
+       icon: "format_quote",
+       mode: "dialog", // a compact placeholder in the text; click to edit
+       summary: "{{text}}",
+       fields: [
+          { name: "text", label: "Quote", widget: "text" },
+          { name: "author", label: "Author", widget: "string", required: false },
+       ],
+    });
+    ```
 
 It then appears under **Insert** in every rich text field whose `editor_components` includes `embeds`, as `CmsRichText.ts` does. `<CmsRichText>` renders it with `<CmsQuote>`, which is loaded only on pages that use it.
 
@@ -428,22 +428,22 @@ fields: [..., button]
 Fonts come only from your own files. [`@nuxt/fonts`](https://fonts.nuxt.com) is set up with every online provider switched off, so a font name never quietly loads from Google or anywhere else.
 
 1. Put `.woff2` files in `app/assets/fonts/`, named `<Family>-<Weight>[-Italic].woff2`:
-   ```
-   BrandSans-Regular.woff2
-   BrandSans-Bold.woff2
-   BrandSans-BoldItalic.woff2
-   BrandSans-Variable.woff2     # a variable font: one file for every weight
-   ```
+    ```
+    BrandSans-Regular.woff2
+    BrandSans-Bold.woff2
+    BrandSans-BoldItalic.woff2
+    BrandSans-Variable.woff2     # a variable font: one file for every weight
+    ```
 2. Use the family in SCSS. The site-wide font is `$font-sans` in `app/assets/scss/abstracts/_variables.scss`:
-   ```scss
-   $font-sans:
-     "BrandSans",
-     system-ui,
-     -apple-system,
-     "Segoe UI",
-     Roboto,
-     sans-serif;
-   ```
+    ```scss
+    $font-sans:
+       "BrandSans",
+       system-ui,
+       -apple-system,
+       "Segoe UI",
+       Roboto,
+       sans-serif;
+    ```
 
 That's all. From the filenames, `@nuxt/fonts` writes the `@font-face` rules (with `font-display: swap`), preloads the main font, and adds fallback fonts adjusted to the same size, so text doesn't move when the font loads. The files are built into `/_nuxt/fonts/` with hashed names, so they're cached for a year.
 
@@ -483,18 +483,18 @@ The CMS is at `https://<your-site>/admin/`. Editors log in with GitHub and need 
 ## Deploying to Netlify
 
 1. Create a GitHub repo from this template, then update `cms/config.ts`:
-   - `backend.repo` → `your-org/your-repo`
-   - `site_url` / `display_url` → your Netlify URL
+    - `backend.repo` → `your-org/your-repo`
+    - `site_url` / `display_url` → your Netlify URL
 2. On Netlify, choose **Add new site → Import an existing project**, then pick the repo. Build settings come from `netlify.toml`:
-   - Build command: `pnpm run generate`
-   - Publish directory: `dist`. On Netlify, Nuxt writes the static site there instead of `.output/public`.
-   - Node version: 24
-   - No environment variables are needed. The site URL comes from Netlify's `URL` variable. To override it, set `NUXT_PUBLIC_SITE_URL`.
+    - Build command: `pnpm run generate`
+    - Publish directory: `dist`. On Netlify, Nuxt writes the static site there instead of `.output/public`.
+    - Node version: 24
+    - No environment variables are needed. The site URL comes from Netlify's `URL` variable. To override it, set `NUXT_PUBLIC_SITE_URL`.
 3. Set up CMS login through Netlify's GitHub OAuth provider:
-   1. On GitHub, go to **Settings → Developer settings → OAuth Apps → New OAuth App**.
-      - Homepage URL: your site URL
-      - Authorization callback URL: `https://api.netlify.com/auth/done`
-   2. On Netlify, go to **Project configuration → Access & security → OAuth → Install provider**. Choose GitHub and paste the Client ID and Secret.
+    1. On GitHub, go to **Settings → Developer settings → OAuth Apps → New OAuth App**.
+         - Homepage URL: your site URL
+         - Authorization callback URL: `https://api.netlify.com/auth/done`
+    2. On Netlify, go to **Project configuration → Access & security → OAuth → Install provider**. Choose GitHub and paste the Client ID and Secret.
 4. Open `https://<your-site>/admin/` and log in with GitHub.
 
 > Sveltia CMS doesn't support Netlify Identity or Git Gateway. Use the GitHub OAuth flow above, or a [Sveltia CMS Authenticator](https://github.com/sveltia/sveltia-cms-auth) worker with `backend.base_url` set to it.

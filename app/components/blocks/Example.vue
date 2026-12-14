@@ -1,7 +1,7 @@
 <template>
-  <section class="example">
-    <CmsRichText :body="block.body" />
-  </section>
+   <section class="example">
+      <CmsRichText :body="block.body" />
+   </section>
 </template>
 
 <script setup lang="ts">

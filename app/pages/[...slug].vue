@@ -1,7 +1,7 @@
 <template>
-  <article v-if="page">
-    <BlockRenderer :blocks="blocks" />
-  </article>
+   <article v-if="page">
+      <BlockRenderer :blocks="blocks" />
+   </article>
 </template>
 
 <script setup lang="ts">
@@ -11,11 +11,11 @@ import type { Block } from '#cms'
 const route = useRoute()
 
 const { data: page } = await useAsyncData(`page-${route.path}`, () =>
-  queryCollection('pages').path(route.path).first(),
+   queryCollection('pages').path(route.path).first(),
 )
 
 if (!page.value) {
-  throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
+   throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
 }
 
 usePageSeo({ title: page.value.title, overrides: page.value.seo })

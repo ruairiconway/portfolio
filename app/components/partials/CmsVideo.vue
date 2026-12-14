@@ -1,17 +1,17 @@
 <template>
-  <!-- The title (for screen readers) labels the video and its controls. -->
-  <figure v-if="source" class="video" :aria-label="video.title || undefined">
-    <!-- Reserves the video's space before the player loads in the browser. -->
-    <div class="video__frame" :style="{ aspectRatio }">
-      <LazyVideoJsPlayer
-        :src="source.src"
-        :poster="posterSrc"
-        :aspect-ratio="aspectRatio"
-        :preload="posterSrc ? 'none' : 'metadata'"
-      />
-    </div>
-    <figcaption v-if="video.caption">{{ video.caption }}</figcaption>
-  </figure>
+   <!-- The title (for screen readers) labels the video and its controls. -->
+   <figure v-if="source" class="video" :aria-label="video.title || undefined">
+      <!-- Reserves the video's space before the player loads in the browser. -->
+      <div class="video__frame" :style="{ aspectRatio }">
+         <LazyVideoJsPlayer
+            :src="source.src"
+            :poster="posterSrc"
+            :aspect-ratio="aspectRatio"
+            :preload="posterSrc ? 'none' : 'metadata'"
+         />
+      </div>
+      <figcaption v-if="video.caption">{{ video.caption }}</figcaption>
+   </figure>
 </template>
 
 <script setup lang="ts">
@@ -44,9 +44,9 @@ const aspectRatio = computed(() => props.video.aspectRatio ?? '16/9')
 // the source's own thumbnail (YouTube).
 const img = useImage()
 const posterSrc = computed(() => {
-  const src = props.video.poster?.src
-  if (!src) return source.value?.thumbnail
-  return /\.svg$/i.test(src) ? src : img(src, { width: 1440, format: 'webp' })
+   const src = props.video.poster?.src
+   if (!src) return source.value?.thumbnail
+   return /\.svg$/i.test(src) ? src : img(src, { width: 1440, format: 'webp' })
 })
 </script>
 

@@ -1,12 +1,12 @@
 <template>
-  <!-- The player shares state between the skin's controls and the media. -->
-  <video-player :poster="poster">
-    <!-- The skin is the whole UI. Layout goes on the skin, not the player. -->
-    <video-neutral-skin :style="{ aspectRatio }">
-      <!-- Renders the media element that plays src, without UI. -->
-      <site-lazy-video :src="src" :preload="preload" playsinline />
-    </video-neutral-skin>
-  </video-player>
+   <!-- The player shares state between the skin's controls and the media. -->
+   <video-player :poster="poster">
+      <!-- The skin is the whole UI. Layout goes on the skin, not the player. -->
+      <video-neutral-skin :style="{ aspectRatio }">
+         <!-- Renders the media element that plays src, without UI. -->
+         <site-lazy-video :src="src" :preload="preload" playsinline />
+      </video-neutral-skin>
+   </video-player>
 </template>
 
 <script setup lang="ts">
@@ -45,24 +45,24 @@ import { youtubeVideo } from '@videojs/html/media/lazy/youtube-video'
 // (@videojs/wistia-video), import it from '@videojs/html/media/lazy/wistia-video',
 // add it here and to PLAYER_SOURCES in app/utils/videoSource.ts.
 if (!customElements.get('site-lazy-video')) {
-  customElements.define('site-lazy-video', createLazyVideoElement([video, muxVideo, youtubeVideo, vimeoVideo]))
+   customElements.define('site-lazy-video', createLazyVideoElement([video, muxVideo, youtubeVideo, vimeoVideo]))
 }
 
 withDefaults(
-  defineProps<{
-    src: string
-    /** Image URL shown before playback. */
-    poster?: string
-    /** CSS aspect-ratio, e.g. "16/9". */
-    aspectRatio?: string
-    /**
-     * How much loads before play. 'none' fetches nothing from the host until
-     * someone presses play (embeds then show an empty frame, so give a poster);
-     * 'metadata' loads the host's player straight away, with its thumbnail.
-     */
-    preload?: 'none' | 'metadata'
-  }>(),
-  { poster: undefined, aspectRatio: '16/9', preload: 'none' },
+   defineProps<{
+      src: string
+      /** Image URL shown before playback. */
+      poster?: string
+      /** CSS aspect-ratio, e.g. "16/9". */
+      aspectRatio?: string
+      /**
+       * How much loads before play. 'none' fetches nothing from the host until
+       * someone presses play (embeds then show an empty frame, so give a poster);
+       * 'metadata' loads the host's player straight away, with its thumbnail.
+       */
+      preload?: 'none' | 'metadata'
+   }>(),
+   { poster: undefined, aspectRatio: '16/9', preload: 'none' },
 )
 </script>
 

@@ -17,13 +17,13 @@
  * The helpers only add types: they return what they're given.
  */
 import type {
-  CmsConfig,
-  CollectionFile,
-  EditorComponentDefinition,
-  EntryCollection,
-  FileCollection,
-  StandardField,
-  VariableFieldType,
+   CmsConfig,
+   CollectionFile,
+   EditorComponentDefinition,
+   EntryCollection,
+   FileCollection,
+   StandardField,
+   VariableFieldType,
 } from '@sveltia/cms'
 
 // Sveltia's own `Field` type also allows custom widgets, typed as any widget
@@ -31,15 +31,15 @@ import type {
 // only the built-in widgets, at every depth (fields inside objects, lists and
 // blocks), so a misspelt option or widget name is an error.
 type Strict<T> = {
-  [K in keyof T]: K extends 'fields'
-    ? CmsField[]
-    : K extends 'field'
-      ? CmsField
-      : K extends 'types'
-        ? CmsBlockType[]
-        : K extends 'files'
-          ? CmsFile[]
-          : T[K]
+   [K in keyof T]: K extends 'fields'
+      ? CmsField[]
+      : K extends 'field'
+         ? CmsField
+         : K extends 'types'
+            ? CmsBlockType[]
+            : K extends 'files'
+               ? CmsFile[]
+               : T[K]
 }
 
 /** A field with one of Sveltia's built-in widgets. */
@@ -56,8 +56,8 @@ type Named<T> = T extends unknown ? Partial<Strict<T>> & { name: string } : neve
  * several files can add to one collection.
  */
 export interface CmsPartial extends Omit<Partial<CmsConfig>, 'collections' | 'singletons'> {
-  collections?: Named<EntryCollection | FileCollection>[]
-  singletons?: Named<CollectionFile>[]
+   collections?: Named<EntryCollection | FileCollection>[]
+   singletons?: Named<CollectionFile>[]
 }
 
 export const defineCms = (config: CmsPartial): CmsPartial => config
@@ -74,8 +74,8 @@ export const defineField = <T extends CmsField>(field: T): T => field
  * ({ src, width, height }), like everywhere else.
  */
 export interface CmsEmbed
-  extends Pick<EditorComponentDefinition, 'label' | 'icon' | 'trigger' | 'mode' | 'summary' | 'thumbnail' | 'collapsed'> {
-  fields: CmsField[]
+   extends Pick<EditorComponentDefinition, 'label' | 'icon' | 'trigger' | 'mode' | 'summary' | 'thumbnail' | 'collapsed'> {
+   fields: CmsField[]
 }
 
 export const defineEmbed = (embed: CmsEmbed): CmsEmbed => embed

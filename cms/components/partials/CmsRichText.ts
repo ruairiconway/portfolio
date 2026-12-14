@@ -15,23 +15,23 @@
 import { defineField, embeds } from "../../../modules/cms/define";
 
 export default defineField({
-  name: "body",
-  label: "Text",
-  widget: "richtext",
-  // Markdown, so it can be parsed at build time. Don't change to 'html'.
-  format: "markdown",
-  buttons: [
-    "bold",
-    "italic",
-    "link",
-    "heading-two",
-    "heading-three",
-    "quote",
-    "bulleted-list",
-    "numbered-list",
-  ],
-  // Tables, dividers and every embed (partials with an `embed` export, like
-  // CmsImage and CmsVideo). Sveltia's own image component is left out: the
-  // CmsImage embed resizes images and keeps their dimensions.
-  editor_components: [embeds],
+   name: "body",
+   label: "Text",
+   widget: "richtext",
+   // Markdown, so it can be parsed at build time. Don't change to 'html'.
+   format: "markdown",
+   buttons: [
+      "bold",
+      "italic",
+      "link",
+      "heading-two",
+      "heading-three",
+      "quote",
+      "bulleted-list",
+      "numbered-list",
+   ],
+   // Tables, dividers and every embed (partials with an `embed` export, like
+   // CmsImage and CmsVideo). Sveltia's own image component is left out: the
+   // CmsImage embed resizes images and keeps their dimensions.
+   editor_components: [embeds],
 });

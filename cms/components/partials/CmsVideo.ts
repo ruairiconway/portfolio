@@ -18,63 +18,63 @@
 import { defineEmbed, defineField } from '../../../modules/cms/define'
 
 const video = defineField({
-  name: 'video',
-  label: 'Video',
-  widget: 'object',
-  required: false,
-  collapsed: true,
-  summary: '{{title}}',
-  hint: 'Optional. Upload a video or paste a link to show one.',
-  fields: [
-    {
-      name: 'url',
-      label: 'Video',
-      // Upload a file, or choose "Enter URL" to paste a link.
-      widget: 'file',
-      required: false,
-      accept: 'video/mp4,video/webm',
-      media_folder: '/public/videos/uploads',
-      public_folder: '/videos/uploads',
-      media_libraries: { default: { config: { max_file_size: 50 * 1024 * 1024 } } },
-      hint: 'Upload an MP4 or WebM (up to 50 MB; keep it short), or paste a YouTube, Vimeo or Mux link (stream.mux.com/….m3u8). Use a link for anything long.',
-    },
-    {
-      name: 'title',
-      label: 'Title',
-      widget: 'string',
-      required: false,
-      hint: 'Describes the video for screen readers. Not shown on the page.',
-    },
-    {
-      name: 'poster',
-      label: 'Poster image',
-      widget: 'image',
-      required: false,
-      hint: 'Shown until the video is played. Without one, the video host shows its own thumbnail (and its player loads with the page).',
-    },
-    {
-      name: 'aspectRatio',
-      label: 'Shape',
-      widget: 'select',
-      default: '16/9',
-      options: [
-        { label: 'Widescreen (16:9)', value: '16/9' },
-        { label: 'Standard (4:3)', value: '4/3' },
-        { label: 'Square (1:1)', value: '1/1' },
-        { label: 'Vertical (9:16)', value: '9/16' },
-      ],
-    },
-    { name: 'caption', label: 'Caption', widget: 'string', required: false },
-  ],
+   name: 'video',
+   label: 'Video',
+   widget: 'object',
+   required: false,
+   collapsed: true,
+   summary: '{{title}}',
+   hint: 'Optional. Upload a video or paste a link to show one.',
+   fields: [
+      {
+         name: 'url',
+         label: 'Video',
+         // Upload a file, or choose "Enter URL" to paste a link.
+         widget: 'file',
+         required: false,
+         accept: 'video/mp4,video/webm',
+         media_folder: '/public/videos/uploads',
+         public_folder: '/videos/uploads',
+         media_libraries: { default: { config: { max_file_size: 50 * 1024 * 1024 } } },
+         hint: 'Upload an MP4 or WebM (up to 50 MB; keep it short), or paste a YouTube, Vimeo or Mux link (stream.mux.com/….m3u8). Use a link for anything long.',
+      },
+      {
+         name: 'title',
+         label: 'Title',
+         widget: 'string',
+         required: false,
+         hint: 'Describes the video for screen readers. Not shown on the page.',
+      },
+      {
+         name: 'poster',
+         label: 'Poster image',
+         widget: 'image',
+         required: false,
+         hint: 'Shown until the video is played. Without one, the video host shows its own thumbnail (and its player loads with the page).',
+      },
+      {
+         name: 'aspectRatio',
+         label: 'Shape',
+         widget: 'select',
+         default: '16/9',
+         options: [
+            { label: 'Widescreen (16:9)', value: '16/9' },
+            { label: 'Standard (4:3)', value: '4/3' },
+            { label: 'Square (1:1)', value: '1/1' },
+            { label: 'Vertical (9:16)', value: '9/16' },
+         ],
+      },
+      { name: 'caption', label: 'Caption', widget: 'string', required: false },
+   ],
 })
 
 export default video
 
 // In rich text, the video is the whole point, so its fields start open.
 export const embed = defineEmbed({
-  label: 'Video',
-  icon: 'smart_display',
-  mode: 'dialog',
-  summary: '{{video.title}}',
-  fields: [{ ...video, label: 'Video', required: true, collapsed: false, hint: undefined }],
+   label: 'Video',
+   icon: 'smart_display',
+   mode: 'dialog',
+   summary: '{{video.title}}',
+   fields: [{ ...video, label: 'Video', required: true, collapsed: false, hint: undefined }],
 })

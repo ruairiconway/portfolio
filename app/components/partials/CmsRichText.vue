@@ -1,7 +1,7 @@
 <template>
-  <!-- MDCRenderer's own root element is the wrapper, so the text's elements are
-       its direct children (the spacing styles rely on that). -->
-  <MDCRenderer v-if="hasContent && body" :body="body" :tag="tag" :components="embedComponents" class="cms-rich-text" />
+   <!-- MDCRenderer's own root element is the wrapper, so the text's elements are
+          its direct children (the spacing styles rely on that). -->
+   <MDCRenderer v-if="hasContent && body" :body="body" :tag="tag" :components="embedComponents" class="cms-rich-text" />
 </template>
 
 <script setup lang="ts">
@@ -25,12 +25,12 @@ import type { MDCRoot } from '@nuxtjs/mdc'
 import { embedComponents } from '#build/cms/embeds'
 
 const props = withDefaults(
-  defineProps<{
-    body?: MDCRoot | null
-    /** The wrapping element. */
-    tag?: string
-  }>(),
-  { tag: 'div' },
+   defineProps<{
+      body?: MDCRoot | null
+      /** The wrapping element. */
+      tag?: string
+   }>(),
+   { tag: 'div' },
 )
 
 const hasContent = computed(() => (props.body?.children?.length ?? 0) > 0)

@@ -1,9 +1,9 @@
 <template>
-  <div v-show="visible" class="dev-grid" aria-hidden="true">
-    <div class="dev-grid__inner">
-      <span v-for="n in MAX_COLUMNS" :key="n" class="dev-grid__col" />
-    </div>
-  </div>
+   <div v-show="visible" class="dev-grid" aria-hidden="true">
+      <div class="dev-grid__inner">
+         <span v-for="n in MAX_COLUMNS" :key="n" class="dev-grid__col" />
+      </div>
+   </div>
 </template>
 
 <script setup lang="ts">
@@ -18,20 +18,20 @@ const STORAGE_KEY = 'dev-grid-visible'
 const visible = ref(false)
 
 function onKeydown(e: KeyboardEvent) {
-  if (e.key !== '|' || e.metaKey || e.ctrlKey || e.altKey) return
-  const target = e.target as HTMLElement | null
-  if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return
-  visible.value = !visible.value
-  try {
-    localStorage.setItem(STORAGE_KEY, visible.value ? '1' : '0')
-  } catch {}
+   if (e.key !== '|' || e.metaKey || e.ctrlKey || e.altKey) return
+   const target = e.target as HTMLElement | null
+   if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return
+   visible.value = !visible.value
+   try {
+      localStorage.setItem(STORAGE_KEY, visible.value ? '1' : '0')
+   } catch {}
 }
 
 onMounted(() => {
-  try {
-    visible.value = localStorage.getItem(STORAGE_KEY) === '1'
-  } catch {}
-  window.addEventListener('keydown', onKeydown)
+   try {
+      visible.value = localStorage.getItem(STORAGE_KEY) === '1'
+   } catch {}
+   window.addEventListener('keydown', onKeydown)
 })
 
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
