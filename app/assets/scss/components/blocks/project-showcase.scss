@@ -17,7 +17,7 @@ section.project-showcase {
 
       div.project-headline-wrapper {
          position: absolute;
-         inset: width(0, 0, 1);
+         inset: width(0, 0, 2);
          display: flex;
          justify-content: center;
          align-items: center;
@@ -27,6 +27,7 @@ section.project-showcase {
             margin: 0;
             white-space: nowrap;
             line-height: 0.8;
+            @include text-trim(h2, 0.8);
             transform-origin: center;
             width: 100%;
             :deep(span.project-headline-word) {

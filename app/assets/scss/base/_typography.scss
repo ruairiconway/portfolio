@@ -1,0 +1,35 @@
+@use '../abstracts' as *;
+
+// Site-wide type, from $type-styles (abstracts/_variables.scss). Change a style
+// there, not here. Use it in components with @include type(name).
+
+body {
+   @include type(body);
+   -webkit-font-smoothing: antialiased;
+   -moz-osx-font-smoothing: grayscale;
+   text-rendering: optimizeLegibility;
+}
+
+// Elements get their matching style by default.
+h1 {
+   @include type(h1);
+}
+
+h2 {
+   @include type(h2);
+}
+
+h3 {
+   @include type(h3);
+}
+
+small {
+   @include type(small);
+}
+
+// A class for every style, to apply one to any element: <p class="t-label">.
+@each $name, $style in $type-styles {
+   .t-#{$name} {
+      @include type($name);
+   }
+}

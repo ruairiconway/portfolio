@@ -30,14 +30,66 @@ $colors-dark: (
     //  'banner-warning-fg': #ffe9a8,
 );
 
-// To use your own font, add its files to app/assets/fonts/ and put its name first:
-// $font-sans: 'BrandSans', system-ui, …  (see Fonts in the README)
-$font-sans:
-   system-ui,
-   -apple-system,
-   "Segoe UI",
-   Roboto,
-   sans-serif;
+// Font families. The files are loaded in base/_fonts.scss; each stack ends in
+// system fonts for while they load (or if one fails).
+$font-display: 'Redaction50', Georgia, 'Times New Roman', serif;
+$font-mono: 'SpaceMono', ui-monospace, Menlo, Consolas, monospace;
+$font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+// Vertical metrics for each font, as a fraction of the font size, for
+// text-trim() (abstracts/_mixins.scss). Keyed by the first name in the family
+// stack. Ascent and descent are the values the browser uses: Redaction's are
+// the overrides in base/_fonts.scss, Space Mono's are the file's own.
+$font-metrics: (
+   'Redaction50': (ascent: 0.95, descent: 0.25, cap-height: 0.7),
+   'SpaceMono': (ascent: 1.12, descent: 0.361, cap-height: 0.7),
+);
+
+// Type styles. Apply one with @include type(h2) in any SCSS, or the matching
+// class in markup (.t-h2, from base/_typography.scss). Sizes use clamp() to
+// scale smoothly with the viewport between a minimum and a maximum, so they
+// need no breakpoints. Optional keys: weight, letter-spacing, transform.
+$type-styles: (
+   display: (
+      family: $font-display,
+      size: clamp(3rem, 10vw, 9rem),
+      line-height: 0.9,
+      letter-spacing: -0.02em,
+   ),
+   h1: (
+      family: $font-display,
+      size: clamp(2.5rem, 6vw, 5rem),
+      line-height: 1,
+      letter-spacing: -0.01em,
+   ),
+   h2: (
+      family: $font-display,
+      size: clamp(2rem, 4vw, 3.5rem),
+      line-height: 1.05,
+   ),
+   h3: (
+      family: $font-display,
+      size: clamp(1.5rem, 2.5vw, 2rem),
+      line-height: 1.1,
+   ),
+   body: (
+      family: $font-mono,
+      size: 1rem,
+      line-height: 1.6,
+   ),
+   small: (
+      family: $font-mono,
+      size: 0.875rem,
+      line-height: 1.5,
+   ),
+   label: (
+      family: $font-mono,
+      size: 0.75rem,
+      line-height: 1.4,
+      letter-spacing: 0.08em,
+      transform: uppercase,
+   ),
+);
 
 // Breakpoints, desktop first: @include mq(tablet) { ... } applies below 768px.
 // @nuxt/image uses the same names for <CmsImage sizes="phone:100vw tablet:720px">:

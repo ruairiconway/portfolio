@@ -7,5 +7,7 @@
 //   app/components/SiteHeader.vue -> assets/scss/components/site-header.scss
 //   app/components/blocks/Quote.vue -> assets/scss/components/blocks/quote.scss
 
+@use 'base/fonts';
 @use 'base/root';
 @use 'base/global';
+@use 'base/typography';
