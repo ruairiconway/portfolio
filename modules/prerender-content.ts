@@ -14,7 +14,6 @@ import { parse } from 'yaml'
 // Content folder -> URL prefix. Keep in sync with `source.prefix` in content.config.ts.
 const SOURCES = [
   { dir: 'content/pages', prefix: '' },
-  { dir: 'content/posts', prefix: '/blog' },
 ]
 
 function frontmatter(file: string): Record<string, unknown> {

@@ -43,7 +43,6 @@ export default defineCms({
 
   collections: [
     { name: 'pages' }, // cms/pages/[...slug].ts
-    { name: 'posts' }, // cms/pages/blog/[slug].ts
     {
       // files from cms/components/{AlertBanner,SiteHeader,SiteFooter}.ts
       name: 'navigation',
