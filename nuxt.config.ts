@@ -1,4 +1,10 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+
+// Video.js custom elements used in app/components/partials/VideoJsPlayer.client.vue.
+// Vue leaves these tags to the browser instead of looking for
+// components with those names. List only the exact tags used.
+const videoJsElements = new Set(['video-player', 'video-neutral-skin', 'site-lazy-video'])
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   devtools: { enabled: true },
@@ -7,6 +13,12 @@ export default defineNuxtConfig({
   // @nuxt/image resizes images (see <CmsImage>): Netlify's Image CDN on Netlify
   // (detected automatically), IPX locally.
   modules: ['@nuxt/content', 'lenis/nuxt', '@nuxt/image', '@nuxt/fonts'],
+
+  vue: {
+    compilerOptions: {
+      isCustomElement: (tag) => videoJsElements.has(tag),
+    },
+  },
 
   image: {
     quality: 80,
@@ -80,7 +92,7 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       crawlLinks: true,
-      routes: ['/'],
+      routes: ['/', '/blog'],
       // Never let the crawler write over the CMS admin page in public/admin.
       ignore: ['/admin'],
     },
@@ -96,5 +108,26 @@ export default defineNuxtConfig({
   // Type-check the CMS config in cms/ (Node-side code, like modules/).
   typescript: {
     nodeTsConfig: { include: ['../cms/**/*'] },
+  },
+
+  hooks: {
+    // Nuxt (4.7.1) still sets Vite's deprecated `css.devSourcemap`, which makes
+    // Vite 8 warn on every start. Move it to `dev.sourcemap.css`, its
+    // replacement, so CSS sourcemaps work the same without the warning.
+    // Remove this once Nuxt sets dev.sourcemap itself.
+    'vite:extendConfig'(config) {
+      const css = config.css?.devSourcemap
+      if (css === undefined) return
+      delete config.css!.devSourcemap
+      const current = config.dev?.sourcemap
+      // Object.assign: Nuxt's type marks `dev` read-only, but the hook is
+      // meant for changing the config.
+      Object.assign(config, {
+        dev: {
+          ...config.dev,
+          sourcemap: typeof current === 'object' ? { ...current, css } : { js: current ?? true, css },
+        },
+      })
+    },
   },
 })

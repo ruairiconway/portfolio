@@ -1,21 +1,12 @@
 {
   "items": [
     {
-      "text": "Contact",
-      "link": {
-        "type": "page",
-        "page": "/contact",
-        "anchor": ""
-      },
-      "newWindow": false
+      "label": "Home",
+      "url": "/"
     },
     {
-      "text": "Github",
-      "link": {
-        "type": "external",
-        "url": "https://github.com/ruairiconway"
-      },
-      "newWindow": true
+      "label": "Blog",
+      "url": "/blog"
     }
   ]
 }

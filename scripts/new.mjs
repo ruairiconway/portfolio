@@ -5,7 +5,7 @@
  *   pnpm new block Quote
  *     cms/components/blocks/Quote.ts                   CMS fields
  *     app/components/blocks/Quote.vue                  component (typed with QuoteBlock from #cms)
- *     app/assets/scss/components/blocks/Quote.scss     styles
+ *     app/assets/scss/components/blocks/quote.scss     styles
  *
  * Options: --dry-run (list the files without writing them).
  * Existing files are never overwritten.
@@ -49,7 +49,7 @@ const typeName = `${name}Block`
 const paths = {
   cms: `cms/components/blocks/${name}.ts`,
   vue: `app/components/blocks/${name}.vue`,
-  scss: `app/assets/scss/components/blocks/${name}.scss`,
+  scss: `app/assets/scss/components/blocks/${type}.scss`, // kebab-case, like all SCSS files
 }
 
 // ── File contents ────────────────────────────────────────────────────────────
@@ -69,19 +69,19 @@ export default defineBlock({
   ],
   [
     paths.vue,
-    `<template>
-  <!-- One root element: it gets the block's Anchor ID as its id (BlockRenderer). -->
-  <section class="${type}">
-    <h2>{{ block.heading }}</h2>
-  </section>
-</template>
-
-<script setup lang="ts">
+    `<script setup lang="ts">
 // CMS fields: ${paths.cms}
 import type { ${typeName} } from '#cms' // generated from the CMS fields
 
 defineProps<{ block: ${typeName} }>()
 </script>
+
+<template>
+  <!-- One root element: it gets the block's Anchor ID as its id (BlockRenderer). -->
+  <section class="${type}">
+    <h2>{{ block.heading }}</h2>
+  </section>
+</template>
 
 <style lang="scss" scoped src="${relative(dirname(paths.vue), paths.scss)}"></style>
 `,

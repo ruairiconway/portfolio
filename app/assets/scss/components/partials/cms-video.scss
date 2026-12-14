@@ -1,0 +1,19 @@
+// Styles for app/components/partials/CmsVideo.vue (scoped).
+// Abstracts ($variables, @include mixins) are auto-injected.
+// The player itself is styled in video-js-player.scss.
+
+.video {
+  margin: 0;
+
+  &__frame {
+    overflow: hidden;
+    border-radius: 0.5rem;
+    background: clr(black);
+  }
+
+  figcaption {
+    margin-top: 0.5rem;
+    color: clr(muted);
+    font-size: 0.875rem;
+  }
+}

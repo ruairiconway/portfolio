@@ -9,8 +9,8 @@ export default defineCms({
       label: 'Pages',
       label_singular: 'Page',
       folder: 'content/pages',
-      extension: 'json',
-      format: 'json',
+      extension: 'md',
+      format: 'frontmatter',
       create: true,
       // The URL comes from the `path` field below, not the filename, so the
       // sidebar Slug panel is turned off. Filenames are set from the title once.

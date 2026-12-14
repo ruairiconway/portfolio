@@ -49,20 +49,6 @@ const toKebab = (value: string) => value.replace(/([a-z0-9])([A-Z])/g, '$1-$2').
 export const isParsedMarkdown = (field: Obj) =>
   field.widget === 'markdown' || (field.widget === 'richtext' && field.format !== 'html')
 
-// Field options read by modules/cms only (see BuildOnlyFieldOptions in ./define.ts).
-const BUILD_ONLY_OPTIONS = ['renamedFrom']
-
-/** A copy without the build-only options, for what's handed to Sveltia. */
-export function withoutBuildOnly<T>(value: T): T {
-  if (Array.isArray(value)) return value.map(withoutBuildOnly) as T
-  if (!isObject(value)) return value
-  const result: Obj = {}
-  for (const [key, child] of Object.entries(value)) {
-    if (!BUILD_ONLY_OPTIONS.includes(key)) result[key] = withoutBuildOnly(child)
-  }
-  return result as T
-}
-
 /** "components/blocks/PullQuote.ts" -> "PullQuote" */
 export const fileStem = (file: string) => basename(file).replace(/\.ts$/, '')
 
@@ -141,29 +127,6 @@ function fillPlaceholders(value: unknown, blocks: Obj[], embedIds: string[]): vo
   }
 }
 
-// Sveltia's own rich text components, allowed in `editor_components` beside embeds.
-const BUILT_IN_EDITOR_COMPONENTS = ['code-block', 'image', 'table', 'hr']
-
-/** Every `editor_components` item must be a built-in or an embed, so a typo fails the build. */
-function checkEditorComponents(value: unknown, embedIds: string[], where: string): void {
-  if (Array.isArray(value)) {
-    for (const item of value) checkEditorComponents(item, embedIds, where)
-  } else if (isObject(value)) {
-    const list = value.editor_components
-    if (Array.isArray(list)) {
-      for (const id of list) {
-        if (typeof id === 'string' && !embedIds.includes(id) && !BUILT_IN_EDITOR_COMPONENTS.includes(id)) {
-          const field = typeof value.name === 'string' ? ` field "${value.name}"` : ''
-          throw new Error(
-            `${where}:${field} editor_components has "${id}", which isn't an embed (${embedIds.join(', ')}) or a Sveltia component (${BUILT_IN_EDITOR_COMPONENTS.join(', ')})`,
-          )
-        }
-      }
-    }
-    for (const child of Object.values(value)) checkEditorComponents(child, embedIds, where)
-  }
-}
-
 function checkComplete(config: Obj): void {
   for (const key of ['collections', 'singletons'] as const) {
     const items = config[key]
@@ -173,15 +136,6 @@ function checkComplete(config: Obj): void {
         throw new Error(
           `"${item.name}" is listed in ${SOURCE_DIR}/config.ts ${key} but no file in ${SOURCE_DIR}/ defines its fields`,
         )
-      }
-      if (isNamed(item) && Array.isArray(item.files)) {
-        for (const file of item.files) {
-          if (isNamed(file) && !file.fields) {
-            throw new Error(
-              `"${file.name}" is listed in the "${item.name}" collection's files but no file in ${SOURCE_DIR}/ defines its fields`,
-            )
-          }
-        }
       }
     }
   }
@@ -254,9 +208,6 @@ export function buildCms(sourceDir: string): CmsBuild {
   for (const field of fields.values()) fillPlaceholders(field, blocks, embedIds)
   fillPlaceholders(blocks, blocks, embedIds)
   fillPlaceholders(config, blocks, embedIds)
-  for (const [file, field] of fields) checkEditorComponents(field, embedIds, `${SOURCE_DIR}/${file}`)
-  blocks.forEach((block, index) => checkEditorComponents(block, embedIds, `${SOURCE_DIR}/${blockFiles[index]}`))
-  checkEditorComponents(config, embedIds, SOURCE_DIR)
   checkComplete(config)
 
   return {

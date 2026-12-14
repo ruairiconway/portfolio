@@ -1,5 +1,6 @@
-// Shared field: an embedded video, hosted elsewhere (YouTube, Vimeo, Mux,
-// Cloudflare Stream, Bunny Stream…). Add it to any block's fields:
+// Shared field: a video, either uploaded (MP4/WebM) or linked from YouTube,
+// Vimeo or Mux, played in Video.js (see app/utils/videoSource.ts). Add it to
+// any block's fields:
 //
 //   import video from '../partials/CmsVideo'
 //   fields: [..., video]
@@ -10,8 +11,10 @@
 // It's also a rich text embed (the `embed` export below): editors can insert a
 // video into rich text (Insert → Video), rendered with <CmsVideo>.
 //
-// Videos aren't uploaded: video files in git bloat the repo forever and can't
-// stream at the right quality for each viewer.
+// Uploads are committed to git like images, into public/videos/uploads. Each
+// one stays in the repo's history for good, so keep them short and compressed
+// (50 MB limit; GitHub refuses files over 100 MB). Use Mux, YouTube or Vimeo
+// for long videos: they also stream at the right quality for each viewer.
 import { defineEmbed, defineField } from '../../../modules/cms/define'
 
 const video = defineField({
@@ -21,15 +24,19 @@ const video = defineField({
   required: false,
   collapsed: true,
   summary: '{{title}}',
-  hint: 'Optional. Paste a link to show a video.',
+  hint: 'Optional. Upload a video or paste a link to show one.',
   fields: [
     {
       name: 'url',
-      label: 'Video link',
-      widget: 'string',
+      label: 'Video',
+      // Upload a file, or choose "Enter URL" to paste a link.
+      widget: 'file',
       required: false,
-      hint: 'A YouTube or Vimeo link, or the embed URL from your video host (Mux, Cloudflare Stream, Bunny Stream).',
-      pattern: ['^https://', 'Must be a full https:// link.'],
+      accept: 'video/mp4,video/webm',
+      media_folder: '/public/videos/uploads',
+      public_folder: '/videos/uploads',
+      media_libraries: { default: { config: { max_file_size: 50 * 1024 * 1024 } } },
+      hint: 'Upload an MP4 or WebM (up to 50 MB; keep it short), or paste a YouTube, Vimeo or Mux link (stream.mux.com/….m3u8). Use a link for anything long.',
     },
     {
       name: 'title',
@@ -43,7 +50,7 @@ const video = defineField({
       label: 'Poster image',
       widget: 'image',
       required: false,
-      hint: 'Shown until the video is played. YouTube videos use their own thumbnail if this is empty.',
+      hint: 'Shown until the video is played. Without one, the video host shows its own thumbnail (and its player loads with the page).',
     },
     {
       name: 'aspectRatio',
