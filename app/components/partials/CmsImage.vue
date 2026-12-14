@@ -1,30 +1,30 @@
 <template>
-   <template v-if="image?.src">
-      <img
-         v-if="isSvg"
-         :class="classes"
-         :src="image.src"
-         :alt="alt"
-         :width="image.width"
-         :height="image.height"
-         :loading="loading"
-         :fetchpriority="fetchpriority"
-         decoding="async"
-      />
-      <NuxtImg
-         v-else
-         :class="classes"
-         :src="image.src"
-         :alt="alt"
-         :width="image.width"
-         :height="image.height"
-         :sizes="sizes"
-         format="webp"
-         :loading="loading"
-         :fetchpriority="fetchpriority"
-         decoding="async"
-      />
-   </template>
+   <!-- One root element (a v-if chain, not a wrapping <template>), so a class
+          or other attribute passed to <CmsImage> lands on the image. -->
+   <img
+      v-if="image?.src && isSvg"
+      :class="classes"
+      :src="image.src"
+      :alt="alt"
+      :width="image.width"
+      :height="image.height"
+      :loading="loading"
+      :fetchpriority="fetchpriority"
+      decoding="async"
+   />
+   <NuxtImg
+      v-else-if="image?.src"
+      :class="classes"
+      :src="image.src"
+      :alt="alt"
+      :width="image.width"
+      :height="image.height"
+      :sizes="sizes"
+      format="webp"
+      :loading="loading"
+      :fetchpriority="fetchpriority"
+      decoding="async"
+   />
 </template>
 
 <script setup lang="ts">

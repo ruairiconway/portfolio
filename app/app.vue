@@ -8,7 +8,7 @@
             :transition="pageTransition"
          /><!-- app/utils/pageTransition.ts -->
       </main>
-      <SiteFooter />
+      <!-- <SiteFooter /> -->
    </div>
    <DevGrid v-if="isDev" />
 </template>

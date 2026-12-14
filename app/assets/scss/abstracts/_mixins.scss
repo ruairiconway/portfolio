@@ -1,9 +1,11 @@
 @use 'sass:map';
 @use 'variables' as *;
 
-// Usage: @include mq(tablet) { ... } (names in $breakpoints, abstracts/_variables.scss)
+// Desktop first: styles apply below the breakpoint.
+// Usage: @include mq(tablet) { ... } applies when the viewport is narrower than
+// 768px (names in $breakpoints, abstracts/_variables.scss).
 @mixin mq($name) {
-   @media (min-width: map.get($breakpoints, $name)) {
+   @media (width < map.get($breakpoints, $name)) {
       @content;
    }
 }

@@ -12,8 +12,10 @@ import { defineCms } from "../modules/cms/define";
 export default defineCms({
    backend: {
       name: "github",
-      repo: "OWNER/REPO", // TODO: set to your GitHub "owner/repo"
-      branch: "main",
+      repo: "ruairiconway/portfolio",
+      // The new site lives on `2026` until it's merged; `main` still has the old
+      // site. Switch this to "main" after merging.
+      branch: "2026",
       // Login uses Netlify's GitHub OAuth provider by default (base_url defaults to
       // https://api.netlify.com). See README → "Deploying to Netlify".
    },

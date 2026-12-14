@@ -39,9 +39,10 @@ $font-sans:
    Roboto,
    sans-serif;
 
-// Breakpoints, mobile first: @include mq(tablet) { ... } applies from 768px up.
+// Breakpoints, desktop first: @include mq(tablet) { ... } applies below 768px.
 // @nuxt/image uses the same names for <CmsImage sizes="phone:100vw tablet:720px">:
-// keep image.screens in nuxt.config.ts in sync.
+// keep image.screens in nuxt.config.ts in sync. Note that `sizes` still works
+// mobile first: "tablet:720px" means from 768px up.
 $breakpoints: (
    phone: 480px,
    tablet: 768px,
@@ -51,8 +52,8 @@ $breakpoints: (
 
 // Layout grid. Used by width() (abstracts/_functions.scss), the --grid-*
 // custom properties (base/_root.scss) and the dev overlay (partials/DevGrid).
-$grid-columns: 8; // columns from $grid-breakpoint up
-$grid-columns-mobile: 4; // columns below $grid-breakpoint
+$grid-columns: 8; // columns from $grid-breakpoint up (the default)
+$grid-columns-mobile: 4; // columns below $grid-breakpoint (mq($grid-breakpoint))
 $grid-breakpoint: tablet;
 $grid-gutter: 1rem; // space between columns
 $grid-outer-gutter: 1rem; // space at the left and right edges of the page

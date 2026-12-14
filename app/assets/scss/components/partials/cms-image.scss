@@ -11,8 +11,10 @@
 
 .cms-image--cover {
    object-fit: cover;
+   object-position: center;
 }
 
 .cms-image--contain {
    object-fit: contain;
+   object-position: center;
 }

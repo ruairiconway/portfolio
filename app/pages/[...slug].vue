@@ -1,26 +1,33 @@
 <template>
-   <article v-if="page">
-      <BlockRenderer :blocks="blocks" />
-   </article>
+   <div v-if="page" id="page">
+      <section class="spacer" :style="{ height: `100svh` }"></section>
+      <BlockProjectShowcase :projects="page.projects" />
+      <section class="spacer" :style="{ height: `100svh` }"></section>
+   </div>
 </template>
 
 <script setup lang="ts">
 // CMS fields: cms/pages/[...slug].ts
-import type { Block } from '#cms'
+const route = useRoute();
 
-const route = useRoute()
+// >> QUERY =======================
+const { data: page } = await useAsyncData(`page-${route.path}`, async () => {
+   const [page, projects] = await Promise.all([
+      queryCollection("pages").path(route.path).first(),
+      queryCollection("projects").order("title", "ASC").all(),
+   ]);
+   return page ? { ...page, projects } : null;
+});
 
-const { data: page } = await useAsyncData(`page-${route.path}`, () =>
-   queryCollection('pages').path(route.path).first(),
-)
-
+// >> ERRORS =======================
 if (!page.value) {
-   throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
+   throw createError({
+      statusCode: 404,
+      statusMessage: "Page not found",
+      fatal: true,
+   });
 }
 
-usePageSeo({ title: page.value.title, overrides: page.value.seo })
-
-// Nuxt Content can only type parsed Markdown loosely (children: unknown[]),
-// so use the exact generated block types. modules/cms/transform.ts builds the data.
-const blocks = computed(() => (page.value?.blocks ?? []) as Block[])
+// >> SEO =======================
+usePageSeo({ title: page.value.title, overrides: page.value.seo });
 </script>

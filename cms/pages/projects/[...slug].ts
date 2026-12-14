@@ -42,19 +42,21 @@ export default defineCms({
                hint: "Where the page lives on the site, e.g. /about. Use / for the home page.",
             },
             {
-               name: "meta",
-               label: "Project Meta",
+               name: "details",
+               label: "Project Details",
                widget: "object",
                fields: [
                   {
                      name: "projectUrl",
-                     label: "Project URL",
+                     label: "URL",
                      widget: "string",
+                     type: "url",
                      required: true,
                      pattern: [
-                        "^/([a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*)?$",
-                        "Use lowercase letters, numbers and hyphens, starting with / (e.g. /about or /services/design).",
+                        "^https?://",
+                        "Use the full address, starting with https:// (e.g. https://example.com).",
                      ],
+                     hint: "Link to the live project on another site.",
                   },
                   imageField({ label: "Cover", required: true }),
                   videoField(),
@@ -83,17 +85,17 @@ export default defineCms({
                   },
                ],
             },
-            {
-               name: "blocks",
-               label: "Page content",
-               label_singular: "Block",
-               widget: "list",
-               // Always open: the list and every block in it start expanded.
-               minimize_collapsed: false,
-               collapsed: false,
-               // Every block in cms/components/blocks/, filled in at build time.
-               types: blocks,
-            },
+            // {
+            //    name: "blocks",
+            //    label: "Page content",
+            //    label_singular: "Block",
+            //    widget: "list",
+            //    // Always open: the list and every block in it start expanded.
+            //    minimize_collapsed: false,
+            //    collapsed: false,
+            //    // Every block in cms/components/blocks/, filled in at build time.
+            //    types: blocks,
+            // },
             seo, // cms/fields/seo.ts
          ],
       },

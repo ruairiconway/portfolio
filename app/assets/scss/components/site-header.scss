@@ -2,6 +2,9 @@
 // Abstracts ($variables, @include mixins) are auto-injected.
 
 .site-header {
+   position: fixed;
+   top: 0;
+   visibility: hidden;
    display: flex;
    flex-wrap: wrap;
    gap: $grid-gutter;
@@ -14,7 +17,7 @@
    font-weight: 700;
    text-decoration: none;
 
-   &__logo {
+   .logo {
       display: block;
       height: 2rem;
       width: auto;

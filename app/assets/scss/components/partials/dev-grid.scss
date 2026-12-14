@@ -14,29 +14,25 @@ $dev-grid-color: rgb(255 0 0 / 10%);
 
    &__inner {
       display: grid;
-      grid-template-columns: repeat($dev-grid-columns-mobile, minmax(0, 1fr));
+      grid-template-columns: repeat($dev-grid-columns, minmax(0, 1fr));
       column-gap: var(--grid-gutter);
       height: 100%;
       padding-inline: var(--grid-outer-gutter);
 
       @include mq($grid-breakpoint) {
-         grid-template-columns: repeat($dev-grid-columns, minmax(0, 1fr));
+         grid-template-columns: repeat($dev-grid-columns-mobile, minmax(0, 1fr));
       }
    }
 
    &__col {
       background: $dev-grid-color;
 
-      &:nth-child(n + #{$dev-grid-columns-mobile + 1}) {
+      &:nth-child(n + #{$dev-grid-columns + 1}) {
          display: none;
       }
 
       @include mq($grid-breakpoint) {
          &:nth-child(n + #{$dev-grid-columns-mobile + 1}) {
-            display: block;
-         }
-
-         &:nth-child(n + #{$dev-grid-columns + 1}) {
             display: none;
          }
       }

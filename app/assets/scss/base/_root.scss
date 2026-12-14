@@ -9,7 +9,7 @@
 
    // Layout grid (settings in abstracts/_variables.scss). --grid-column is the
    // width of one column; width() in abstracts/_functions.scss builds on it.
-   --grid-columns: #{$grid-columns-mobile};
+   --grid-columns: #{$grid-columns};
    --grid-gutter: #{$grid-gutter};
    --grid-outer-gutter: #{$grid-outer-gutter};
    --grid-column: calc(
@@ -21,7 +21,7 @@
    );
 
    @include mq($grid-breakpoint) {
-      --grid-columns: #{$grid-columns};
+      --grid-columns: #{$grid-columns-mobile};
    }
 
    @include dark {
