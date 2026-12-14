@@ -1,5 +1,7 @@
 // Mirrors app/pages/[...slug].vue: block-based pages.
-import { blocks, defineCms } from "../../../modules/cms/define";
+import { blocks, defineCms, defineField } from "../../../modules/cms/define";
+import { imageField } from "../../components/partials/CmsImage";
+import { videoField } from "../../components/partials/CmsVideo";
 import seo from "../../fields/seo";
 
 export default defineCms({
@@ -38,6 +40,32 @@ export default defineCms({
                   "Use lowercase letters, numbers and hyphens, starting with / (e.g. /about or /services/design).",
                ],
                hint: "Where the page lives on the site, e.g. /about. Use / for the home page.",
+            },
+            {
+               name: "meta",
+               label: "Project Meta",
+               widget: "object",
+               fields: [
+                  {
+                     name: "projectUrl",
+                     label: "Project URL",
+                     widget: "string",
+                     required: true,
+                     pattern: [
+                        "^/([a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*)?$",
+                        "Use lowercase letters, numbers and hyphens, starting with / (e.g. /about or /services/design).",
+                     ],
+                  },
+                  imageField({ label: "Cover", required: true }),
+                  videoField(),
+                  {
+                     name: "tags",
+                     label: "Tags",
+                     label_singular: "Tag",
+                     widget: "list",
+                     required: true,
+                  },
+               ],
             },
             {
                name: "blocks",
