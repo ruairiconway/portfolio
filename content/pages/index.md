@@ -1,7 +1,7 @@
 ---
 title: Home
 path: /
-headline: Ruairi Conway
+headline: RUAIRí CONWAY
 desc: Freelance Web Design & Development.
 seo: null
 ---

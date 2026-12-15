@@ -1,0 +1,25 @@
+// Styles for app/components/blocks/Example.vue (scoped).
+// Abstracts ($variables, @include mixins) are auto-injected.
+
+.hero {
+   padding: width(1, 1, 1);
+   min-height: 100svh;
+   display: flex;
+   flex-direction: column;
+   justify-content: center;
+   align-items: flex-start;
+   row-gap: 1rem;
+
+   h1.headline {
+      // As narrow as its longest word, so each word gets its own line.
+      width: min-content;
+   }
+
+   p.desc {
+      margin: 0;
+   }
+
+   @include mq(desktop) {
+      padding: width(0, 0, 1);
+   }
+}

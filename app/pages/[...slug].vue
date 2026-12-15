@@ -1,8 +1,6 @@
 <template>
    <div v-if="page" id="page">
-      <section class="spacer" :style="{ height: `100svh` }">
-         <h1>RUAIRí CONWAY</h1>
-      </section>
+      <BlockHero :page="page" />
       <BlockProjectShowcase :projects="page.projects" />
       <section class="spacer" :style="{ height: `100svh` }">
          <h2>SAY Hí</h2>

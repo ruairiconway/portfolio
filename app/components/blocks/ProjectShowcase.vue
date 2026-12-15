@@ -79,7 +79,6 @@ import type { CmsImageField, ProjectsEntry } from "#cms";
 import {
    animate,
    createAnimatable,
-   createTimer,
    onScroll,
    scrambleText,
    splitText,
@@ -88,6 +87,7 @@ import {
    type Scope,
    type TextSplitter,
 } from "animejs";
+import { flickerText } from "~/utils/flickerText";
 
 const props = defineProps<{ projects: ProjectsEntry[] }>();
 
@@ -309,13 +309,10 @@ const closeOverlay = () => {
 };
 
 // >> EXTERNAL LINK =======================
-// Characters of the URL scramble one at a time at random, each for
-// EXT.scrambleMs before settling back. Every EXT.tickMs, one URL in
-// EXT.chance picks a random character that isn't already scrambling.
-// Only URLs on screen: the active slide's overlay while it's open (from
+// The URLs keep flickering (flickerText, app/utils/flickerText.ts), but only
+// the URLs on screen: the active slide's overlay while it's open (from
 // desktop up), or the URL under the media (below desktop). Off screen there's
 // no active project and no open overlay, so nothing changes in the DOM.
-const EXT = { scrambleMs: 200, tickMs: 60, chance: 0.5 };
 let urlSplitters: TextSplitter[] = [];
 // The URL under the media changes with the project (>> BARS), so it's split
 // again each time its new text has scrambled in.
@@ -338,28 +335,7 @@ const scrambleUrls = (self: Scope) => {
    urlSplitters = utils
       .$(".ext-url")
       .map((url) => splitText(url as HTMLElement, { chars: true }));
-   const busy = new WeakSet<Element>();
-   return createTimer({
-      duration: EXT.tickMs,
-      loop: true,
-      onLoop: () => {
-         for (const { chars } of visibleUrls(self)) {
-            if (Math.random() > EXT.chance) continue;
-            const char = utils.randomPick(
-               chars as HTMLElement[],
-            ) as HTMLElement;
-            if (!char || busy.has(char)) continue;
-            busy.add(char);
-            animate(char, {
-               innerHTML: scrambleText({
-                  duration: EXT.scrambleMs,
-                  settleDuration: EXT.scrambleMs,
-               }),
-               onComplete: () => busy.delete(char),
-            });
-         }
-      },
-   });
+   return flickerText(() => visibleUrls(self));
 };
 
 // >> SCOPE =======================
