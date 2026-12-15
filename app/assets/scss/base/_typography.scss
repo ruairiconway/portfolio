@@ -1,35 +1,45 @@
-@use '../abstracts' as *;
+@use "../abstracts" as *;
 
-// Site-wide type, from $type-styles (abstracts/_variables.scss). Change a style
-// there, not here. Use it in components with @include type(name).
+// Site-wide type. Each style is a mixin in abstracts/_typography.scss: change
+// a style there, not here. Here, each is applied to its element (if it has
+// one) and a class of the same name, for any other element: <p class="label">.
 
 body {
-   @include type(body);
+   @include p;
    -webkit-font-smoothing: antialiased;
    -moz-osx-font-smoothing: grayscale;
    text-rendering: optimizeLegibility;
 }
 
-// Elements get their matching style by default.
-h1 {
-   @include type(h1);
+.display {
+   @include display;
 }
 
-h2 {
-   @include type(h2);
+h1,
+.h1 {
+   @include h1;
 }
 
-h3 {
-   @include type(h3);
+h2,
+.h2 {
+   @include h2;
 }
 
-small {
-   @include type(small);
+h3,
+.h3 {
+   @include h3;
 }
 
-// A class for every style, to apply one to any element: <p class="t-label">.
-@each $name, $style in $type-styles {
-   .t-#{$name} {
-      @include type($name);
-   }
+p,
+.p {
+   @include p;
+}
+
+small,
+.p-s {
+   @include p-s;
+}
+
+.label {
+   @include label;
 }

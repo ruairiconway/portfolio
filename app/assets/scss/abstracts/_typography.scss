@@ -1,0 +1,65 @@
+@use "variables" as *;
+
+// Type styles, one mixin each. Use them in any SCSS:
+//
+//   .project-meta-desc { @include label; }
+//
+// base/_typography.scss applies each to its element and a matching class
+// (h1 and .h1, …). Sizes use clamp() to scale smoothly with the viewport
+// between a minimum and a maximum, so they need no breakpoints.
+//
+// Mixins only: this folder is injected into every SCSS file, so a rule here
+// would be repeated in each one. The rules go in base/_typography.scss.
+
+@mixin p {
+   font-family: $font-mono;
+   font-weight: 400;
+   font-size: 1rem;
+   line-height: 1.6;
+}
+
+@mixin display {
+   font-family: $font-display;
+   font-weight: 400;
+   font-size: clamp(3rem, 10vw, 9rem);
+   line-height: 0.9;
+   letter-spacing: -0.02em;
+}
+
+@mixin h1 {
+   font-family: $font-display;
+   font-weight: 400;
+   font-size: clamp(2.5rem, 6vw, 5rem);
+   line-height: 1;
+   letter-spacing: -0.01em;
+}
+
+@mixin h2 {
+   font-family: $font-display;
+   font-weight: 400;
+   font-size: clamp(2rem, 4vw, 3.5rem);
+   line-height: 1.05;
+}
+
+@mixin h3 {
+   font-family: $font-display;
+   font-weight: 400;
+   font-size: clamp(1.5rem, 2.5vw, 2rem);
+   line-height: 1.1;
+}
+
+@mixin p-s {
+   font-family: $font-mono;
+   font-weight: 400;
+   font-size: 0.875rem;
+   line-height: 1.5;
+}
+
+@mixin label {
+   font-family: $font-mono;
+   font-weight: 400;
+   font-size: 0.75rem;
+   line-height: 1.4;
+   letter-spacing: 0.08em;
+   text-transform: uppercase;
+}

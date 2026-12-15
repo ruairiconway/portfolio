@@ -20,6 +20,14 @@
                   fit="cover"
                   class="project-cover"
                />
+               <div class="project-overlay">
+                  <div class="project-overlay-top">
+                     <h3 class="p">{{ p.title }}</h3>
+                  </div>
+                  <div class="project-overlay-bottom">
+                     <h4 class="p-s">{{ p.details.tags }}</h4>
+                  </div>
+               </div>
             </nuxt-link>
          </div>
       </div>
@@ -111,12 +119,17 @@ const clearHeadline = () => {
 };
 
 // >> COLOURS =======================
+// The background changes with a watercolour wash (useColorWash), the text
+// colour with a plain fade.
+const { wash } = useColorWash();
 const defaultColors = { bg: "", fg: "" };
 const setColors = (project: ProjectsEntry | null) => {
    const bg = project?.details.priColor || defaultColors.bg;
    const fg = project?.details.secColor || defaultColors.fg;
    if (!bg || !fg) return;
-   animate(document.documentElement, { "--color-bg": bg, "--color-fg": fg });
+   // wash(bg);
+   animate(document.documentElement, { "--color-bg": bg });
+   animate(document.documentElement, { "--color-fg": fg });
 };
 
 // >> SCROLL =======================
@@ -155,7 +168,7 @@ const buildScroll = () => {
 // >> SCROLL DRIFT =======================
 const DRIFT = {
    factor: -1,
-   max: 100,
+   max: 200,
 };
 
 // >> SCOPE =======================
@@ -180,7 +193,11 @@ const scope = useAnime(el, (self) => {
    defaultColors.fg = root.getPropertyValue("--color-fg").trim();
    // headline
    splitHeadline();
-   return () => splitter?.revert();
+   return () => {
+      splitter?.revert();
+      // The wash sets --color-bg outside anime's scope, so reset it here.
+      document.documentElement.style.removeProperty("--color-bg");
+   };
 });
 
 // >> LENIS =======================

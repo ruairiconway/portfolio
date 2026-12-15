@@ -23,11 +23,13 @@ section.project-showcase {
          align-items: center;
          overflow: clip;
          h2.project-headline {
+            text-align: center;
             text-transform: uppercase;
             margin: 0;
             white-space: nowrap;
-            line-height: 0.8;
-            @include text-trim(h2, 0.8);
+            line-height: 1.2;
+            letter-spacing: 4px;
+            @include text-trim($font-display, 1);
             transform-origin: center;
             width: 100%;
             :deep(span.project-headline-word) {
@@ -41,16 +43,42 @@ section.project-showcase {
 
    div.project-media-wrapper {
       width: 100%;
-      border-radius: 0.5rem;
       aspect-ratio: 16 / 9;
       overflow: hidden;
       border: 0.5rem solid clr("fg");
       a.project-media {
+         position: relative;
          display: block;
          height: 100%;
          width: 100%;
          .project-cover {
             display: block;
+         }
+         div.project-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: stretch;
+            align-items: stretch;
+            row-gap: 4rem;
+            div.project-overlay-top,
+            div.project-overlay-bottom {
+               display: flex;
+               justify-content: center;
+               align-items: flex-end;
+               background-color: clr("fg");
+               color: clr("bg");
+               flex: 1;
+               border: 1px solid clr("fg");
+            }
+            div.project-overlay-top {
+
+            }
+            div.project-overlay-bottom {
+               align-items: flex-start;
+               flex: 1;
+            }
          }
       }
    }
@@ -70,7 +98,7 @@ section.project-showcase {
 
    @include mq(desktop) {
       div.project-stage {
-         // padding-inline: width(1, 1, 1);
+         padding-inline: width(1, 1, 1);
       }
    }
 

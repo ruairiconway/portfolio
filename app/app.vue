@@ -1,5 +1,6 @@
 <template>
    <VueLenis root :options="lenisOptions" />
+   <ColorWash /><!-- background colour transitions: useColorWash() -->
    <AlertBanner />
    <div class="layout">
       <SiteHeader />
