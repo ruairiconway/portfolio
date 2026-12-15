@@ -1,54 +1,65 @@
 <template>
    <section ref="el" class="project-showcase">
-      <div class="project-stage">
+      <div class="project-stage" :style="mediaRatios">
          <div class="project-headline-wrapper">
             <h2 ref="headline" v-once class="project-headline">
                {{ activeProject?.title }}
             </h2>
          </div>
-         <!-- The hover state is on the wrapper, shared by every slide (>> OVERLAY). -->
-         <div
-            class="project-media-wrapper"
-            :style="mediaRatios"
-            @pointermove="moveOverlayGap"
-            @pointerleave="closeOverlay"
-         >
-            <nuxt-link
-               v-for="(p, i) in projects"
-               :key="i"
-               :to="p.details.projectUrl"
-               target="_blank"
-               rel="noreferrer"
-               class="project-media"
+         <div class="project-frame" :class="{ 'is-empty': !activeProject }">
+            <div class="m-title">
+               <h3 ref="barTitle" class="p project-title"></h3>
+            </div>
+            <div class="m-url">
+               <h4 class="p-s ext-text">
+                  <Icon name="gg:external" class="ext-icon" />
+                  <span ref="barUrl" class="m-url-text"></span>
+               </h4>
+            </div>
+            <div
+               class="project-media-wrapper"
+               @pointermove="moveOverlayGap"
+               @pointerleave="closeOverlay"
             >
-               <CmsImage
-                  :="p.details.desktopImage"
-                  fit="cover"
-                  class="project-cover-desktop"
-               />
-               <div class="project-overlay">
-                  <div class="project-overlay-top">
-                     <h3 class="p project-title">{{ p.title }}</h3>
-                     <h4 class="p-s ext-text">
-                        <Icon name="gg:external" class="ext-icon" />
-                        <span class="ext-url">{{ p.details.projectUrl }}</span>
-                     </h4>
+               <nuxt-link
+                  v-for="(p, i) in projects"
+                  :key="i"
+                  :to="p.details.projectUrl"
+                  target="_blank"
+                  rel="noreferrer"
+                  class="project-media"
+               >
+                  <CmsImage
+                     :="p.details.desktopImage"
+                     fit="cover"
+                     class="project-cover-desktop"
+                  />
+                  <div class="project-overlay">
+                     <div class="project-overlay-top">
+                        <h3 class="p project-title">{{ p.title }}</h3>
+                        <h4 class="p-s ext-text">
+                           <Icon name="gg:external" class="ext-icon" />
+                           <span class="ext-url">{{
+                              p.details.projectUrl
+                           }}</span>
+                        </h4>
+                     </div>
+                     <div class="project-overlay-bottom">
+                        <p class="p-s project-desc">{{ p.details.desc }}</p>
+                        <ul class="project-tags">
+                           <li v-for="t in p.details.tags" class="project-tag">
+                              <p class="p-s">{{ t }}</p>
+                           </li>
+                        </ul>
+                     </div>
                   </div>
-                  <div class="project-overlay-bottom">
-                     <p class="p-s project-desc">{{ p.details.desc }}</p>
-                     <ul class="project-tags">
-                        <li v-for="t in p.details.tags" class="project-tag">
-                           <p class="p-s">{{ t }}</p>
-                        </li>
-                     </ul>
-                  </div>
-               </div>
-               <CmsImage
-                  :="p.details.mobileImage"
-                  fit="cover"
-                  class="project-cover-mobile"
-               />
-            </nuxt-link>
+                  <CmsImage
+                     :="p.details.mobileImage"
+                     fit="cover"
+                     class="project-cover-mobile"
+                  />
+               </nuxt-link>
+            </div>
          </div>
       </div>
       <div class="project-detail-wrapper">
@@ -80,6 +91,8 @@ const props = defineProps<{ projects: ProjectsEntry[] }>();
 
 const el = useTemplateRef("el");
 const headline = useTemplateRef("headline");
+const barTitle = useTemplateRef("barTitle");
+const barUrl = useTemplateRef("barUrl");
 const activeProject = ref<ProjectsEntry | null>(null);
 
 // >> HEADLINE =======================
@@ -139,6 +152,43 @@ const clearHeadline = () => {
       }),
       onComplete: empty,
    });
+};
+
+// >> BARS =======================
+// The title above the media and the URL below it scramble from the last
+// project's to the next. instant: no scramble, for putting the text back when
+// the scope setup re-runs (it reverts the scrambles). With no project they
+// slide behind the media as the text scrambles away (.is-empty in the
+// stylesheet).
+const BAR_SCRAMBLE = {
+   chars: "A-Z0-9!%#",
+   perturbation: 1,
+   settleRate: 6,
+   duration: 600,
+   override: " ",
+   from: "random",
+} as const;
+const setBars = (project: ProjectsEntry | null, instant = false) => {
+   // Back to plain text, so the change scrambles the whole URL (>> EXTERNAL LINK).
+   unsplitBarUrl();
+   const bars: [HTMLElement | null, string][] = [
+      [barTitle.value, project?.title ?? ""],
+      [barUrl.value, project?.details.projectUrl ?? ""],
+   ];
+   for (const [bar, text] of bars) {
+      if (!bar) continue;
+      const isUrl = bar === barUrl.value;
+      if (instant || scope.value?.matches.reduceMotion) {
+         bar.textContent = text;
+         if (isUrl) splitBarUrl();
+         continue;
+      }
+      animate(bar, {
+         innerHTML: scrambleText({ text, ...BAR_SCRAMBLE }),
+         // Unless the next project's scramble has taken over.
+         onComplete: () => isUrl && bar.textContent === text && splitBarUrl(),
+      });
+   }
 };
 
 // >> COLOURS =======================
@@ -261,6 +311,18 @@ const closeOverlay = () => {
 // EXT.chance picks a random character that isn't already scrambling.
 const EXT = { scrambleMs: 200, tickMs: 60, chance: 0.5 };
 let urlSplitters: TextSplitter[] = [];
+// The URL under the media changes with the project (>> BARS), so it's split
+// again each time its new text has scrambled in.
+let barUrlSplitter: TextSplitter | undefined;
+const splitBarUrl = () => {
+   unsplitBarUrl();
+   if (barUrl.value?.textContent)
+      barUrlSplitter = splitText(barUrl.value, { chars: true });
+};
+const unsplitBarUrl = () => {
+   barUrlSplitter?.revert();
+   barUrlSplitter = undefined;
+};
 const scrambleUrls = () => {
    urlSplitters = utils
       .$(".ext-url")
@@ -270,7 +332,10 @@ const scrambleUrls = () => {
       duration: EXT.tickMs,
       loop: true,
       onLoop: () => {
-         for (const { chars } of urlSplitters) {
+         const splitters = barUrlSplitter
+            ? [...urlSplitters, barUrlSplitter]
+            : urlSplitters;
+         for (const { chars } of splitters) {
             if (Math.random() > EXT.chance) continue;
             const char = utils.randomPick(
                chars as HTMLElement[],
@@ -293,10 +358,12 @@ const scrambleUrls = () => {
 const scope = useAnime(el, (self) => {
    // targets
    self.data.mediaEl = utils.$(".project-media-wrapper")[0];
+   self.data.frameEl = utils.$(".project-frame")[0];
    self.data.projectDetails = utils.$(".project-meta");
+   // On the frame, so the title and URL drift with the media (>> SCROLL DRIFT).
    self.data.mediaDrift = self.matches.reduceMotion
       ? undefined
-      : createAnimatable(self.data.mediaEl, {
+      : createAnimatable(self.data.frameEl, {
            y: { unit: "px" },
            duration: 400,
            ease: "out(4)",
@@ -318,6 +385,8 @@ const scope = useAnime(el, (self) => {
    self.add("scrollMedia", scrollMedia);
    self.add("setHeadline", setHeadline);
    self.add("setColors", setColors);
+   self.add("setBars", setBars);
+   setBars(activeProject.value, true);
    // colours: read the defaults (the reverted inline values are gone by now),
    // then put back the active project's, which a re-run of this setup reverts
    const root = getComputedStyle(document.documentElement);
@@ -335,6 +404,7 @@ const scope = useAnime(el, (self) => {
       splitter?.revert();
       urlSplitters.forEach((split) => split.revert());
       urlSplitters = [];
+      unsplitBarUrl();
       // The wash sets --color-bg outside anime's scope, so reset it here.
       document.documentElement.style.removeProperty("--color-bg");
    };
@@ -350,6 +420,7 @@ useLenis((lenis) => {
 watch(activeProject, (project) => {
    scope.value?.methods.setHeadline?.(project?.title ?? "");
    scope.value?.methods.setColors?.(project);
+   scope.value?.methods.setBars?.(project);
 });
 </script>
 

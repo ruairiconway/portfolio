@@ -15,6 +15,71 @@ section.project-showcase {
       place-items: center;
       padding-inline: width(1, 2, 1);
       padding-block: 15svh;
+      // The images' width / height, from the component (>> MEDIA SIZE), or
+      // 16 / 9 without one. --media-w is the media's width: as wide as fits,
+      // but no taller than --max-h. Shared with anything that lines up with it.
+      --ratio: var(--ratio-desktop, 1.7778);
+      --max-h: 80svh;
+      --media-w: min(100%, calc(var(--max-h) * var(--ratio)));
+
+      // The media's size (its wrapper fills it), centred in the stage. The
+      // title and URL hang just outside its top and bottom edges.
+      div.project-frame {
+         position: relative;
+         width: var(--media-w);
+         // Slid behind the media (which sits above them, z-index 1) when no
+         // project is active (.is-empty): each moves its own height toward it.
+         div.m-title,
+         div.m-url {
+            display: none;
+            // display: flex;
+            position: absolute;
+            inset-inline: 0;
+            background: clr("fg");
+            color: clr("bg");
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+            transition: translate 300ms ease-in-out;
+            // A zero-width space keeps a line's height while the text is
+            // empty (scrambled away, or not in yet), so the bar keeps its
+            // height as it slides.
+            h3.project-title::after,
+            span.m-url-text::after {
+               content: "\200b";
+            }
+            h4.ext-text {
+               display: flex;
+               flex-direction: row;
+               align-items: center;
+               justify-content: center;
+               gap: 0.25rem;
+            }
+         }
+         div.m-title {
+            bottom: 100%;
+            padding-bottom: 0;
+            text-align: center;
+         }
+         div.m-url {
+            top: 100%;
+            padding-top: 0;
+         }
+         &.is-empty {
+            div.m-title {
+               translate: 0 100%;
+            }
+            div.m-url {
+               translate: 0 -100%;
+            }
+         }
+         @media (prefers-reduced-motion: reduce) {
+            div.m-title,
+            div.m-url {
+               transition: none;
+            }
+         }
+      }
 
       div.project-headline-wrapper {
          position: absolute;
@@ -45,12 +110,10 @@ section.project-showcase {
    div.project-media-wrapper {
       --gap-y: 0.5;
       --open: 0;
-      // The images' width / height, from the component (>> MEDIA SIZE), or
-      // 16 / 9 without one. As wide as fits, but no taller than --max-h.
-      --ratio: var(--ratio-desktop, 1.7778);
-      --max-h: 80svh;
-      width: min(100%, calc(var(--max-h) * var(--ratio)));
+      width: 100%; // of .project-frame
       aspect-ratio: var(--ratio);
+      position: relative;
+      z-index: 1; // above the title and URL, which slide behind it
       overflow: hidden;
       border: 0.5rem solid clr("fg");
       background-color: clr("fg");
@@ -135,9 +198,17 @@ section.project-showcase {
    }
 
    @include mq(desktop) {
-      div.project-media-wrapper {
+      div.project-stage {
          --ratio: var(--ratio-mobile, 0.5625); // 9 / 16 without one
          --max-h: 70svh;
+         div.project-frame {
+            div.m-title,
+            div.m-url {
+               display: flex;
+            }
+         }
+      }
+      div.project-media-wrapper {
          a.project-media {
             .project-cover-desktop {
                display: none;
