@@ -13,11 +13,12 @@ section.project-showcase {
       height: 100svh;
       display: grid;
       place-items: center;
-      padding-inline: width(2, 2, 1);
+      padding-inline: width(1, 2, 1);
+      padding-block: 15svh;
 
       div.project-headline-wrapper {
          position: absolute;
-         inset: width(0, 0, 2);
+         inset: width(0, 0, 1);
          display: flex;
          justify-content: center;
          align-items: center;
@@ -27,9 +28,9 @@ section.project-showcase {
             text-transform: uppercase;
             margin: 0;
             white-space: nowrap;
-            line-height: 1.2;
+            line-height: 0.8;
             letter-spacing: 4px;
-            @include text-trim($font-display, 1);
+            @include text-trim($font-display, 0.8);
             transform-origin: center;
             width: 100%;
             :deep(span.project-headline-word) {
@@ -44,17 +45,25 @@ section.project-showcase {
    div.project-media-wrapper {
       --gap-y: 0.5;
       --open: 0;
-      width: 100%;
-      aspect-ratio: 16 / 9;
+      // The images' width / height, from the component (>> MEDIA SIZE), or
+      // 16 / 9 without one. As wide as fits, but no taller than --max-h.
+      --ratio: var(--ratio-desktop, 1.7778);
+      --max-h: 80svh;
+      width: min(100%, calc(var(--max-h) * var(--ratio)));
+      aspect-ratio: var(--ratio);
       overflow: hidden;
       border: 0.5rem solid clr("fg");
+      background-color: clr("fg");
       a.project-media {
          position: relative;
          display: block;
          height: 100%;
          width: 100%;
-         .project-cover {
+         .project-cover-desktop {
             display: block;
+         }
+         .project-cover-mobile {
+            display: none;
          }
          div.project-overlay {
             position: absolute;
@@ -63,23 +72,23 @@ section.project-showcase {
             flex-direction: column;
             justify-content: space-between;
             align-items: stretch;
-            row-gap: 33%;
+            row-gap: 50%;
             overflow: hidden;
             div.project-overlay-top,
             div.project-overlay-bottom {
                display: flex;
                flex-direction: row;
-               align-items: flex-end;
+               align-items: flex-start;
                justify-content: space-between;
                background-color: clr("fg");
                color: clr("bg");
                border: calc(1px * var(--open)) solid clr("fg");
                min-height: min-content;
-               flex-wrap: wrap;
                column-gap: width(0, 1);
                row-gap: 1rem;
                padding: 1rem width(0, 1);
                h4.ext-text {
+                  align-self: flex-end;
                   display: flex;
                   flex-direction: row;
                   align-items: center;
@@ -88,13 +97,23 @@ section.project-showcase {
                      display: inline-block;
                   }
                }
+               p.project-desc,
+               ul.project-tags {
+                  flex-grow: 1;
+               }
+               ul.project-tags {
+                  list-style: none;
+                  padding: 0;
+                  margin: 0;
+                  text-align: end;
+               }
             }
             div.project-overlay-top {
                flex: var(--gap-y) 1 0%;
                translate: 0 calc((var(--open) - 1) * 100%);
             }
             div.project-overlay-bottom {
-               align-items: flex-start;
+               align-items: flex-end;
                flex: calc(1 - var(--gap-y)) 1 0%;
                translate: 0 calc((1 - var(--open)) * 100%);
             }
@@ -116,8 +135,20 @@ section.project-showcase {
    }
 
    @include mq(desktop) {
-      div.project-stage {
-         padding-inline: width(1, 1, 1);
+      div.project-media-wrapper {
+         --ratio: var(--ratio-mobile, 0.5625); // 9 / 16 without one
+         --max-h: 70svh;
+         a.project-media {
+            .project-cover-desktop {
+               display: none;
+            }
+            .project-cover-mobile {
+               display: block;
+            }
+            div.project-overlay {
+               display: none;
+            }
+         }
       }
    }
 

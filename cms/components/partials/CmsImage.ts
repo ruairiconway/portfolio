@@ -19,6 +19,7 @@
 import { defineEmbed, defineField } from "../../../modules/cms/define";
 
 interface CmsImageOpts {
+   name?: string;
    label?: string;
    required?: boolean;
 }
@@ -37,7 +38,7 @@ const fields = [
 
 export const imageField = (opts?: CmsImageOpts) =>
    defineField({
-      name: "image",
+      name: opts?.name ?? "image",
       label: opts?.label ?? "Image",
       widget: "object",
       required: opts?.required ?? false,

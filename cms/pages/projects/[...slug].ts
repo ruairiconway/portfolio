@@ -58,8 +58,23 @@ export default defineCms({
                      ],
                      hint: "Link to the live project on another site.",
                   },
-                  imageField({ label: "Cover", required: true }),
+                  imageField({
+                     name: "desktopImage",
+                     label: "Desktop",
+                     required: true,
+                  }),
+                  imageField({
+                     name: "mobileImage",
+                     label: "Mobile",
+                     required: true,
+                  }),
                   videoField(),
+                  {
+                     name: "desc",
+                     label: "Description",
+                     widget: "text",
+                     required: true,
+                  },
                   {
                      name: "priColor",
                      label: "Primary Color",

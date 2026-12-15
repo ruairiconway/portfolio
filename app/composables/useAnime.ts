@@ -9,7 +9,9 @@ type ScopeSetup = (scope: Scope) => (() => void) | void
  * - Selectors inside the setup only match elements in `root`, so
  *   `animate('.title', …)` won't touch another component's `.title`.
  * - `scope.matches.reduceMotion` is true when the visitor prefers reduced motion.
- *   The setup re-runs automatically if that setting changes.
+ * - `scope.matches.desktop` is true below the desktop breakpoint (1024px), like
+ *   `@include mq(desktop)`.
+ *   The setup re-runs automatically if either of these changes.
  * - Everything is reverted (animations stopped, inline styles removed) when the
  *   component unmounts.
  * - Runs in the browser only, after mount, so it's safe with SSR.
@@ -37,7 +39,11 @@ export function useAnime(root: MaybeRefOrGetter<HTMLElement | null | undefined>,
       // anime.js types the scope argument as optional, but always passes it.
       scope.value = createScope({
          root: toValue(root) ?? undefined,
-         mediaQueries: { reduceMotion: '(prefers-reduced-motion: reduce)' },
+         mediaQueries: {
+            reduceMotion: '(prefers-reduced-motion: reduce)',
+            // Same as @include mq(desktop) ($breakpoints in _variables.scss).
+            desktop: '(width < 1024px)',
+         },
       }).add((self) => setup(self!))
    })
 
