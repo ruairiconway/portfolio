@@ -18,7 +18,9 @@
       "postinstall": "nuxt prepare"
    },
    "dependencies": {
+      "@iconify-json/gg": "^1.2.2",
       "@nuxt/content": "^3.17.0",
+      "@nuxt/icon": "^2.6.5",
       "@nuxt/image": "^2.2.1",
       "@nuxtjs/mdc": "0.23.2",
       "@videojs/html": "10.9.0",

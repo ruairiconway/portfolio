@@ -6,7 +6,12 @@
                {{ activeProject?.title }}
             </h2>
          </div>
-         <div class="project-media-wrapper">
+         <!-- The hover state is on the wrapper, shared by every slide (>> OVERLAY). -->
+         <div
+            class="project-media-wrapper"
+            @pointermove="moveOverlayGap"
+            @pointerleave="closeOverlay"
+         >
             <nuxt-link
                v-for="(p, i) in projects"
                :key="i"
@@ -23,9 +28,14 @@
                <div class="project-overlay">
                   <div class="project-overlay-top">
                      <h3 class="p">{{ p.title }}</h3>
+                     <h4 class="p-s ext-text">
+                        <Icon name="gg:external" class="ext-icon" />
+                        <span class="ext-url">{{ p.details.projectUrl }}</span>
+                     </h4>
                   </div>
                   <div class="project-overlay-bottom">
                      <h4 class="p-s">{{ p.details.tags }}</h4>
+                     <h4 class="p-s">{{ p.details.secColor }}</h4>
                   </div>
                </div>
             </nuxt-link>
@@ -45,6 +55,7 @@ import type { ProjectsEntry } from "#cms";
 import {
    animate,
    createAnimatable,
+   createTimer,
    onScroll,
    scrambleText,
    splitText,
@@ -171,6 +182,69 @@ const DRIFT = {
    max: 200,
 };
 
+// >> OVERLAY =======================
+const gapRatio = (event: PointerEvent) => {
+   const wrapper = scope.value?.data.mediaEl as HTMLElement | undefined;
+   const overlayEl = scope.value?.data.overlayEl as HTMLElement | undefined;
+   if (!wrapper || !overlayEl) return 0.5;
+   const top = wrapper.getBoundingClientRect().top + wrapper.clientTop;
+   const height = wrapper.clientHeight;
+   const gap = parseFloat(getComputedStyle(overlayEl).rowGap) || 0;
+   return utils.clamp((event.clientY - top - gap / 2) / (height - gap), 0, 1);
+};
+
+let overlayOpen = false;
+
+const moveOverlayGap = (event: PointerEvent) => {
+   const overlay = scope.value?.data.overlay;
+   if (!overlay) return;
+   if (!overlayOpen) {
+      if (!event.movementX && !event.movementY) return;
+      overlayOpen = true;
+      overlay["--gap-y"](gapRatio(event), 0);
+      overlay["--open"](1);
+      return;
+   }
+   overlay["--gap-y"](gapRatio(event));
+};
+
+const closeOverlay = () => {
+   overlayOpen = false;
+   scope.value?.data.overlay?.["--open"](0);
+};
+
+// >> EXTERNAL LINK =======================
+// Characters of the URL scramble one at a time at random, each for
+// EXT.scrambleMs before settling back. Every EXT.tickMs, one URL in
+// EXT.chance picks a random character that isn't already scrambling.
+const EXT = { scrambleMs: 200, tickMs: 60, chance: 0.5 };
+let urlSplitters: TextSplitter[] = [];
+const scrambleUrls = () => {
+   urlSplitters = utils
+      .$(".ext-url")
+      .map((url) => splitText(url as HTMLElement, { chars: true }));
+   const busy = new WeakSet<Element>();
+   return createTimer({
+      duration: EXT.tickMs,
+      loop: true,
+      onLoop: () => {
+         for (const { chars } of urlSplitters) {
+            if (Math.random() > EXT.chance) continue;
+            const char = utils.randomPick(chars as HTMLElement[]) as HTMLElement;
+            if (!char || busy.has(char)) continue;
+            busy.add(char);
+            animate(char, {
+               innerHTML: scrambleText({
+                  duration: EXT.scrambleMs,
+                  settleDuration: EXT.scrambleMs,
+               }),
+               onComplete: () => busy.delete(char),
+            });
+         }
+      },
+   });
+};
+
 // >> SCOPE =======================
 const scope = useAnime(el, (self) => {
    // targets
@@ -183,6 +257,15 @@ const scope = useAnime(el, (self) => {
            duration: 400,
            ease: "out(4)",
         });
+   // One eased follower for the overlays' shared gap and how open they are,
+   // set on the media wrapper so every slide inherits it (>> OVERLAY).
+   self.data.overlayEl = utils.$(".project-overlay")[0];
+   self.data.overlay = createAnimatable(self.data.mediaEl, {
+      "--gap-y": { unit: "" },
+      "--open": { unit: "" },
+      duration: self.matches.reduceMotion ? 0 : 350,
+      ease: "out(3)",
+   });
    // methods
    self.add("buildScroll", buildScroll);
    self.add("scrollMedia", scrollMedia);
@@ -193,8 +276,12 @@ const scope = useAnime(el, (self) => {
    defaultColors.fg = root.getPropertyValue("--color-fg").trim();
    // headline
    splitHeadline();
+   // external link
+   if (!self.matches.reduceMotion) scrambleUrls();
    return () => {
       splitter?.revert();
+      urlSplitters.forEach((split) => split.revert());
+      urlSplitters = [];
       // The wash sets --color-bg outside anime's scope, so reset it here.
       document.documentElement.style.removeProperty("--color-bg");
    };

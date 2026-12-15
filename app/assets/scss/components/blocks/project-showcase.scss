@@ -42,6 +42,8 @@ section.project-showcase {
    }
 
    div.project-media-wrapper {
+      --gap-y: 0.5;
+      --open: 0;
       width: 100%;
       aspect-ratio: 16 / 9;
       overflow: hidden;
@@ -59,25 +61,42 @@ section.project-showcase {
             inset: 0;
             display: flex;
             flex-direction: column;
-            justify-content: stretch;
+            justify-content: space-between;
             align-items: stretch;
-            row-gap: 4rem;
+            row-gap: 33%;
+            overflow: hidden;
             div.project-overlay-top,
             div.project-overlay-bottom {
                display: flex;
-               justify-content: center;
+               flex-direction: row;
                align-items: flex-end;
+               justify-content: space-between;
                background-color: clr("fg");
                color: clr("bg");
-               flex: 1;
-               border: 1px solid clr("fg");
+               border: calc(1px * var(--open)) solid clr("fg");
+               min-height: min-content;
+               flex-wrap: wrap;
+               column-gap: width(0, 1);
+               row-gap: 1rem;
+               padding: 1rem width(0, 1);
+               h4.ext-text {
+                  display: flex;
+                  flex-direction: row;
+                  align-items: center;
+                  gap: 0.25rem;
+                  span.ext-icon {
+                     display: inline-block;
+                  }
+               }
             }
             div.project-overlay-top {
-
+               flex: var(--gap-y) 1 0%;
+               translate: 0 calc((var(--open) - 1) * 100%);
             }
             div.project-overlay-bottom {
                align-items: flex-start;
-               flex: 1;
+               flex: calc(1 - var(--gap-y)) 1 0%;
+               translate: 0 calc((1 - var(--open)) * 100%);
             }
          }
       }

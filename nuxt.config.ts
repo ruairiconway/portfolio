@@ -12,7 +12,8 @@ export default defineNuxtConfig({
    // lenis/nuxt registers <VueLenis> and useLenis() (smooth scrolling, see app.vue).
    // @nuxt/image resizes images (see <CmsImage>): Netlify's Image CDN on Netlify
    // (detected automatically), IPX locally.
-   modules: ['@nuxt/content', 'lenis/nuxt', '@nuxt/image', '@nuxt/fonts'],
+   // @nuxt/icon registers <Icon name="gg:external" /> (see icon below).
+   modules: ['@nuxt/content', 'lenis/nuxt', '@nuxt/image', '@nuxt/fonts', '@nuxt/icon'],
 
    vue: {
       compilerOptions: {
@@ -25,6 +26,16 @@ export default defineNuxtConfig({
       // The breakpoint names for `sizes` (e.g. "phone:100vw tablet:720px").
       // Same as $breakpoints in app/assets/scss/abstracts/_variables.scss.
       screens: { phone: 480, tablet: 768, desktop: 1024, max: 1800 },
+   },
+
+   // Icons come only from the @iconify-json/* packages installed, never from
+   // the Iconify API. Add a set with `pnpm add @iconify-json/<prefix>`. The
+   // build scans components for the icon names used and bundles only those,
+   // so the static site needs no icon server.
+   icon: {
+      provider: 'none',
+      fallbackToApi: false,
+      clientBundle: { scan: true },
    },
 
    // Fonts come only from files in app/assets/fonts/, never from an online
