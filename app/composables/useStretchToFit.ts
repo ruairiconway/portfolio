@@ -73,9 +73,12 @@ export function useStretchToFit(
          el.style.scale = `${space.width / size.width} ${scaleY}`
          return
       }
+      // Every size read before any scale is set: reading after a write makes
+      // the browser lay out again, once per line. This runs on every frame of
+      // a text scramble.
+      const widths = [...(lines() ?? [])].map((line) => [line, unscaledSize(line).width] as const)
       el.style.scale = `1 ${scaleY}`
-      for (const line of lines() ?? []) {
-         const { width } = unscaledSize(line)
+      for (const [line, width] of widths) {
          if (width) line.style.scale = `${space.width / width} 1`
       }
    }

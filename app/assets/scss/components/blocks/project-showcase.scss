@@ -5,6 +5,14 @@ section.project-showcase {
       grid-area: 1 / 1;
    }
 
+   // The external link, under the media (below desktop) and in each overlay.
+   h4.ext-text {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.25rem;
+   }
+
    div.project-stage {
       position: sticky;
       top: 0;
@@ -31,8 +39,7 @@ section.project-showcase {
          // project is active (.is-empty): each moves its own height toward it.
          div.m-title,
          div.m-url {
-            display: none;
-            // display: flex;
+            display: none; // flex below desktop
             position: absolute;
             inset-inline: 0;
             background: clr("fg");
@@ -49,11 +56,7 @@ section.project-showcase {
                content: "\200b";
             }
             h4.ext-text {
-               display: flex;
-               flex-direction: row;
-               align-items: center;
                justify-content: center;
-               gap: 0.25rem;
             }
          }
          div.m-title {
@@ -152,10 +155,6 @@ section.project-showcase {
                padding: 1rem width(0, 1);
                h4.ext-text {
                   align-self: flex-end;
-                  display: flex;
-                  flex-direction: row;
-                  align-items: center;
-                  gap: 0.25rem;
                   span.ext-icon {
                      display: inline-block;
                   }

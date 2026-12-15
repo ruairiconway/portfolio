@@ -22,8 +22,8 @@
                @pointerleave="closeOverlay"
             >
                <nuxt-link
-                  v-for="(p, i) in projects"
-                  :key="i"
+                  v-for="p in projects"
+                  :key="p.path"
                   :to="p.details.projectUrl"
                   target="_blank"
                   rel="noreferrer"
@@ -32,6 +32,7 @@
                   <CmsImage
                      :="p.details.desktopImage"
                      fit="cover"
+                     sizes="phone:100vw desktop:90vw max:1600px"
                      class="project-cover-desktop"
                   />
                   <div class="project-overlay">
@@ -56,6 +57,7 @@
                   <CmsImage
                      :="p.details.mobileImage"
                      fit="cover"
+                     sizes="phone:100vw tablet:480px"
                      class="project-cover-mobile"
                   />
                </nuxt-link>
@@ -63,10 +65,10 @@
          </div>
       </div>
       <div class="project-detail-wrapper">
-         <div v-for="(p, i) in projects" :key="i" class="project-meta">
+         <div v-for="p in projects" :key="p.path" class="project-meta">
             <h2 class="project-meta-headline">{{ p.title }}</h2>
             <p class="project-meta-desc">{{ p.details.desc }}</p>
-            <p class="project-meta-tags">{{ p.details.tags }}</p>
+            <p class="project-meta-tags">{{ p.details.tags?.join(", ") }}</p>
          </div>
       </div>
    </section>
@@ -95,6 +97,17 @@ const barTitle = useTemplateRef("barTitle");
 const barUrl = useTemplateRef("barUrl");
 const activeProject = ref<ProjectsEntry | null>(null);
 
+// >> SCRAMBLE =======================
+// How the headline and the bars scramble from one project's text to the next.
+const SCRAMBLE = {
+   chars: "A-Z0-9!%#",
+   perturbation: 1,
+   settleRate: 6,
+   duration: 600,
+   override: " ",
+   from: "random",
+} as const;
+
 // >> HEADLINE =======================
 let splitter: TextSplitter | undefined;
 const splitHeadline = () =>
@@ -120,12 +133,7 @@ const setHeadline = (title: string) => {
    animate(words, {
       innerHTML: scrambleText({
          text: (_target, i) => next[i] ?? "",
-         chars: "A-Z0-9!%#",
-         perturbation: 1,
-         settleRate: 6,
-         duration: 600,
-         override: " ",
-         from: "random",
+         ...SCRAMBLE,
       }),
    });
 };
@@ -141,15 +149,7 @@ const clearHeadline = () => {
    if (!current?.words.length || scope.value?.matches.reduceMotion)
       return empty();
    animate(current.words, {
-      innerHTML: scrambleText({
-         text: "",
-         chars: "A-Z0-9!%#",
-         perturbation: 1,
-         settleRate: 6,
-         duration: 600,
-         override: " ",
-         from: "random",
-      }),
+      innerHTML: scrambleText({ text: "", ...SCRAMBLE }),
       onComplete: empty,
    });
 };
@@ -160,14 +160,6 @@ const clearHeadline = () => {
 // the scope setup re-runs (it reverts the scrambles). With no project they
 // slide behind the media as the text scrambles away (.is-empty in the
 // stylesheet).
-const BAR_SCRAMBLE = {
-   chars: "A-Z0-9!%#",
-   perturbation: 1,
-   settleRate: 6,
-   duration: 600,
-   override: " ",
-   from: "random",
-} as const;
 const setBars = (project: ProjectsEntry | null, instant = false) => {
    // Back to plain text, so the change scrambles the whole URL (>> EXTERNAL LINK).
    unsplitBarUrl();
@@ -184,7 +176,7 @@ const setBars = (project: ProjectsEntry | null, instant = false) => {
          continue;
       }
       animate(bar, {
-         innerHTML: scrambleText({ text, ...BAR_SCRAMBLE }),
+         innerHTML: scrambleText({ text, ...SCRAMBLE }),
          // Unless the next project's scramble has taken over.
          onComplete: () => isUrl && bar.textContent === text && splitBarUrl(),
       });
@@ -192,9 +184,7 @@ const setBars = (project: ProjectsEntry | null, instant = false) => {
 };
 
 // >> COLOURS =======================
-// The background changes with a watercolour wash (useColorWash), the text
-// colour with a plain fade.
-const { wash } = useColorWash();
+// Both colours fade together, in one animation.
 const defaultColors = { bg: "", fg: "" };
 // instant: no fade, for putting the colours back when the scope setup re-runs.
 const setColors = (project: ProjectsEntry | null, instant = false) => {
@@ -206,9 +196,7 @@ const setColors = (project: ProjectsEntry | null, instant = false) => {
          "--color-bg": bg,
          "--color-fg": fg,
       });
-   // wash(bg);
-   animate(document.documentElement, { "--color-bg": bg });
-   animate(document.documentElement, { "--color-fg": fg });
+   animate(document.documentElement, { "--color-bg": bg, "--color-fg": fg });
 };
 
 // >> SCROLL =======================
@@ -275,13 +263,27 @@ const DRIFT = {
 };
 
 // >> OVERLAY =======================
-const gapRatio = (event: PointerEvent) => {
+// The overlay's row-gap in px, measured when it opens (not on every move). A
+// percentage gap reads back as "50%", so it's resolved against the height.
+let overlayGap = 0;
+const measureGap = () => {
    const wrapper = scope.value?.data.mediaEl as HTMLElement | undefined;
    const overlayEl = scope.value?.data.overlayEl as HTMLElement | undefined;
-   if (!wrapper || !overlayEl) return 0.5;
+   if (!wrapper || !overlayEl) return;
+   const rowGap = getComputedStyle(overlayEl).rowGap;
+   const value = parseFloat(rowGap) || 0;
+   overlayGap = rowGap.endsWith("%")
+      ? (value / 100) * overlayEl.clientHeight
+      : value;
+};
+
+const gapRatio = (event: PointerEvent) => {
+   const wrapper = scope.value?.data.mediaEl as HTMLElement | undefined;
+   if (!wrapper) return 0.5;
+   // The rect every move: the frame drifts while scrolling.
    const top = wrapper.getBoundingClientRect().top + wrapper.clientTop;
    const height = wrapper.clientHeight;
-   const gap = parseFloat(getComputedStyle(overlayEl).rowGap) || 0;
+   const gap = overlayGap;
    return utils.clamp((event.clientY - top - gap / 2) / (height - gap), 0, 1);
 };
 
@@ -293,6 +295,7 @@ const moveOverlayGap = (event: PointerEvent) => {
    if (!overlayOpen) {
       if (!event.movementX && !event.movementY) return;
       overlayOpen = true;
+      measureGap();
       overlay["--gap-y"](gapRatio(event), 0);
       overlay["--open"](1);
       return;
@@ -309,6 +312,9 @@ const closeOverlay = () => {
 // Characters of the URL scramble one at a time at random, each for
 // EXT.scrambleMs before settling back. Every EXT.tickMs, one URL in
 // EXT.chance picks a random character that isn't already scrambling.
+// Only URLs on screen: the active slide's overlay while it's open (from
+// desktop up), or the URL under the media (below desktop). Off screen there's
+// no active project and no open overlay, so nothing changes in the DOM.
 const EXT = { scrambleMs: 200, tickMs: 60, chance: 0.5 };
 let urlSplitters: TextSplitter[] = [];
 // The URL under the media changes with the project (>> BARS), so it's split
@@ -323,7 +329,12 @@ const unsplitBarUrl = () => {
    barUrlSplitter?.revert();
    barUrlSplitter = undefined;
 };
-const scrambleUrls = () => {
+const visibleUrls = (self: Scope) => {
+   if (self.matches.desktop) return barUrlSplitter ? [barUrlSplitter] : [];
+   const overlayUrl = overlayOpen ? urlSplitters[mediaIndex] : undefined;
+   return overlayUrl ? [overlayUrl] : [];
+};
+const scrambleUrls = (self: Scope) => {
    urlSplitters = utils
       .$(".ext-url")
       .map((url) => splitText(url as HTMLElement, { chars: true }));
@@ -332,10 +343,7 @@ const scrambleUrls = () => {
       duration: EXT.tickMs,
       loop: true,
       onLoop: () => {
-         const splitters = barUrlSplitter
-            ? [...urlSplitters, barUrlSplitter]
-            : urlSplitters;
-         for (const { chars } of splitters) {
+         for (const { chars } of visibleUrls(self)) {
             if (Math.random() > EXT.chance) continue;
             const char = utils.randomPick(
                chars as HTMLElement[],
@@ -399,21 +407,27 @@ const scope = useAnime(el, (self) => {
    // headline
    splitHeadline();
    // external link
-   if (!self.matches.reduceMotion) scrambleUrls();
+   if (!self.matches.reduceMotion) scrambleUrls(self);
    return () => {
       splitter?.revert();
       urlSplitters.forEach((split) => split.revert());
       urlSplitters = [];
       unsplitBarUrl();
-      // The wash sets --color-bg outside anime's scope, so reset it here.
+      // Not left to anime's revert: back to the stylesheet's colours.
       document.documentElement.style.removeProperty("--color-bg");
+      document.documentElement.style.removeProperty("--color-fg");
    };
 });
 
 // >> LENIS =======================
+// Every frame, so only when the value changes (at rest it stays 0).
+let lastDrift = 0;
 useLenis((lenis) => {
    const drift = scope.value?.data.mediaDrift;
-   drift?.y(utils.clamp(lenis.velocity * DRIFT.factor, -DRIFT.max, DRIFT.max));
+   const y = utils.clamp(lenis.velocity * DRIFT.factor, -DRIFT.max, DRIFT.max);
+   if (!drift || y === lastDrift) return;
+   lastDrift = y;
+   drift.y(y);
 });
 
 // >> WATCH =======================
