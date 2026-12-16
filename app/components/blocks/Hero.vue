@@ -1,5 +1,6 @@
 <template>
    <section ref="el" class="hero">
+      <PixelRipple />
       <h1 class="h1 headline">{{ page.headline }}</h1>
       <p ref="desc" class="p desc">{{ page.desc }}</p>
    </section>
@@ -7,7 +8,7 @@
 
 <script lang="ts" setup>
 import type { PagesEntry } from "#cms";
-import { onScroll, splitText } from "animejs";
+import { splitText } from "animejs";
 import { flickerText } from "~/utils/flickerText";
 
 defineProps<{
@@ -23,14 +24,18 @@ const desc = useTemplateRef("desc");
 useAnime(el, (self) => {
    if (self.matches.reduceMotion || !desc.value) return;
    const split = splitText(desc.value, { chars: true });
+   // An IntersectionObserver, not a scroll listener: the browser tells it when
+   // the hero comes and goes, with no work on each scroll.
    let visible = true;
-   onScroll({
-      target: el.value!,
-      onEnter: () => (visible = true),
-      onLeave: () => (visible = false),
+   const observer = new IntersectionObserver(([entry]) => {
+      visible = !!entry?.isIntersecting;
    });
+   observer.observe(el.value!);
    flickerText(() => (visible ? [split] : []));
-   return () => split.revert();
+   return () => {
+      observer.disconnect();
+      split.revert();
+   };
 });
 </script>
 

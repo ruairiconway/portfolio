@@ -2,6 +2,14 @@
 // Abstracts ($variables, @include mixins) are auto-injected.
 
 .hero {
+   // For the pixel ripple background (<PixelRipple>), which fills the hero
+   // behind its content (and can be up to one dot bigger: clipped).
+   position: relative;
+   isolation: isolate;
+   overflow: clip;
+   // Its own background, inside the isolated group, for the text to blend
+   // against (the page's background is outside it).
+   background-color: clr("bg");
    padding: width(1, 1, 1);
    min-height: 100svh;
    display: flex;
@@ -10,6 +18,16 @@
    align-items: flex-start;
    row-gap: 1rem;
 
+   // The text inverts over the lit squares: white, blended as the difference
+   // with what's behind it, so it's near black over the background (#fff) and
+   // near white over a square (#1a1a1a). Close to an exact swap for near-black
+   // and near-white colours; strongly coloured ones come out tinted.
+   h1.headline,
+   p.desc {
+      color: clr("white");
+      mix-blend-mode: difference;
+   }
+
    h1.headline {
       // As narrow as its longest word, so each word gets its own line.
       width: min-content;
@@ -17,6 +35,7 @@
 
    p.desc {
       margin: 0;
+      white-space: pre-wrap;
    }
 
    @include mq(desktop) {

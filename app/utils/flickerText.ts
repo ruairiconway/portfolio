@@ -5,7 +5,7 @@ import { animate, createTimer, scrambleText, utils, type TextSplitter } from 'an
  * each for `scrambleMs` before settling back. Every `tickMs`, each text in
  * `chance` picks a random character that isn't already scrambling.
  */
-export const FLICKER = { scrambleMs: 200, tickMs: 60, chance: 0.5 }
+export const FLICKER = { scrambleMs: 200, tickMs: 150, chance: 0.5 }
 
 /**
  * Starts the flicker on texts split into characters with anime.js's splitText

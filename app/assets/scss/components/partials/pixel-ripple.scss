@@ -1,0 +1,15 @@
+// Styles for app/components/partials/PixelRipple.vue (scoped).
+// Abstracts ($variables, @include mixins) are auto-injected.
+
+canvas.pixel-ripple {
+   position: absolute;
+   top: 0;
+   left: 0;
+   z-index: -1; // behind the parent's content (the parent isolates it)
+   display: block;
+   // Its size is set by the script, in whole dots: one canvas pixel per dot,
+   // scaled up without smoothing so the dots stay sharp.
+   image-rendering: pixelated;
+   pointer-events: none;
+   color: clr("fg"); // the squares' colour, read by the script
+}

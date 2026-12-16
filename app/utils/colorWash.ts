@@ -160,8 +160,9 @@ void main() {
 }`
 
 // CSS colour -> [r, g, b] from 0 to 1, via a 1x1 canvas (handles any CSS colour).
+// Also used by pixelRipple.ts.
 let colorContext: CanvasRenderingContext2D | null = null
-function toRGB(color: string): [number, number, number] {
+export function toRGB(color: string): [number, number, number] {
    colorContext ??= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', {
       willReadFrequently: true,
    })
