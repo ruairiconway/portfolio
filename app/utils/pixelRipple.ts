@@ -37,19 +37,19 @@ export interface PixelRippleRenderer {
 
 // Tuning. Edit these to change the look.
 export const LOOK = {
-   cell: 24, // px, the grid's spacing (a multiple of 2 * dot)
+   cell: 16, // px, the grid's spacing (a multiple of 2 * dot)
    mobileCell: 16, // px, the same below mobileWidth
    mobileWidth: 768, // px: narrower than this, the mobile sizes (the tablet breakpoint)
-   gap: 4, // px between squares (a multiple of dot)
+   gap: 0, // px between squares (a multiple of dot)
    spread: 300, // px per second the squares spread out from the pointer
-   reach: 160, // px, the furthest a fast pointer's squares spread
+   reach: 120, // px, the furthest a fast pointer's squares spread
    mobileReach: 52, // px, the same below mobileWidth
    slow: 0.3, // how far and strong a slow pointer is, next to a fast one (1)
    fastSpeed: 2, // px per ms: as fast as it gets (used by <PixelRipple>)
    dot: 2, // px, the size of the dots in a square's pattern, and of a canvas pixel
    minLife: 0.25, // seconds a lit square stays on (once reached), at least...
    life: 0.8, // ...and at most (each square picks at random in between)
-   spacing: 12, // px the pointer moves between each lighting
+   spacing: 8, // px the pointer moves between each lighting
    fps: 60, // the most frames a second it draws (squares only switch on and off)
    ringSpeed: 900, // px per second a click's ring travels
    ringWidth: 120, // px, how thick the ring's band is
