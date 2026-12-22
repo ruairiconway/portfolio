@@ -1,6 +1,6 @@
 <template>
    <VueLenis root :options="lenisOptions" />
-   <ColorWash /><!-- background colour transitions: useColorWash() -->
+   <PixelRipple /><!-- the pixel trail behind the page -->
    <AlertBanner />
    <div class="layout">
       <SiteHeader />
@@ -9,7 +9,7 @@
             :transition="pageTransition"
          /><!-- app/utils/pageTransition.ts -->
       </main>
-      <!-- <SiteFooter /> -->
+      <SiteFooter />
    </div>
    <DevGrid v-if="isDev" />
 </template>
@@ -17,6 +17,9 @@
 <script setup lang="ts">
 // CMS fields: cms/app.ts
 // Styles: assets/scss/app.scss (loaded globally from nuxt.config.ts)
+// The headline font's built URL (hashed), the same file its @font-face uses
+// (assets/scss/base/_fonts.scss): preloaded below.
+import redaction50 from "~/assets/fonts/Redaction50-Regular.woff2?url";
 const [{ data: site }, { data: seo }] = await Promise.all([
    useSiteSettings(),
    useAsyncData("seo", () => queryCollection("seo").first()),
@@ -40,7 +43,20 @@ const faviconTypes: Record<string, string> = {
 const favicon = site.value?.favicon?.src;
 
 useHead({
-   link: [{ rel: "canonical", href: canonical }],
+   link: [
+      { rel: "canonical", href: canonical },
+      // The headline font, fetched with the HTML instead of once the CSS and
+      // scripts have loaded and text needs it, so the headline swaps in from
+      // its fallback sooner. Fonts are always fetched in CORS mode, so the
+      // preload needs crossorigin or the browser fetches the file twice.
+      {
+         rel: "preload",
+         href: redaction50,
+         as: "font",
+         type: "font/woff2",
+         crossorigin: "anonymous",
+      },
+   ],
    // Adds `js` to <html> before first paint, so CSS can hide elements that are
    // about to animate in (e.g. html.js .quote__text) without a flicker.
    // Without JavaScript, nothing is hidden.

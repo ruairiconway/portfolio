@@ -1,6 +1,13 @@
 section.project-showcase {
    position: relative;
    display: grid;
+   // Transparent, so the pixel trail behind the page (<PixelRipple>) shows
+   // through, until a project is active (.is-active): then the project's
+   // background colour (--color-bg, set as it becomes active) covers it.
+   background-color: transparent;
+   &.is-active {
+      background-color: clr("bg");
+   }
    > * {
       grid-area: 1 / 1;
    }
@@ -67,6 +74,23 @@ section.project-showcase {
          div.m-url {
             top: 100%;
             padding-top: 0;
+            // One line: a URL too long for the bar ends in an ellipsis. Flex
+            // items won't shrink below their content's width by default, so
+            // the heading and the text are allowed to (min-width: 0); the
+            // icon keeps its size.
+            h4.ext-text {
+               min-width: 0;
+               max-width: 100%;
+            }
+            .ext-icon {
+               flex-shrink: 0;
+            }
+            span.m-url-text {
+               min-width: 0;
+               overflow: hidden;
+               white-space: nowrap;
+               text-overflow: ellipsis;
+            }
          }
          &.is-empty {
             div.m-title {

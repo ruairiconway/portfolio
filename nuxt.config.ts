@@ -43,6 +43,15 @@ export default defineNuxtConfig({
    // writes its @font-face rules and a size-matched fallback from the filenames.
    fonts: {
       local: { dirs: ['app/assets/fonts'] },
+      // Families with their own @font-face in app/assets/scss/base/_fonts.scss
+      // (Redaction50's has ascent and descent overrides, which @nuxt/fonts
+      // can't write). Without this, @nuxt/fonts adds a second rule for them,
+      // from the same files but without the overrides, and the browser uses
+      // that one: text-trim() then trims by the wrong metrics.
+      families: [
+         { name: 'Redaction50', provider: 'none' },
+         { name: 'SpaceMono', provider: 'none' },
+      ],
       providers: {
          google: false,
          googleicons: false,

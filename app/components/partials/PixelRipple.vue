@@ -1,18 +1,19 @@
 <template>
-   <!-- A pixel grid that lights up in shaded squares as the pointer moves
-          over the parent element, and sends a ring across it on a click or
-          tap (app/utils/pixelRipple.ts). On touch screens, where there's no
-          pointer to follow, lines move across it on their own instead.
-          Decorative only: it fills the parent, behind its content, and is
-          transparent at rest. Give the parent `position: relative`,
-          `isolation: isolate` (so the canvas stays above the parent's own
-          background) and `overflow: clip` (the canvas can be up to one dot
-          bigger). -->
-   <canvas ref="canvas" class="pixel-ripple" aria-hidden="true" />
+   <!-- A pixel grid fixed behind the whole page, lighting up in shaded squares
+          as the pointer moves (app/utils/pixelRipple.ts). On touch screens,
+          where there's no pointer to follow, lines move across it on their own
+          instead. Decorative only, and transparent at rest. Mounted once, in
+          app.vue: fixed to the screen, so the pointer's screen position is its
+          position on the canvas, however the page scrolls (sticky sections
+          included). -->
+   <div class="pixel-ripple" aria-hidden="true">
+      <canvas ref="canvas" />
+   </div>
 </template>
 
 <script setup lang="ts">
 import { createPixelRipple, LOOK } from "~/utils/pixelRipple";
+import { useShowcaseActive } from "~/utils/scramble";
 
 // Touch screens: one line at a time, straight across the canvas,
 // horizontally or vertically, at a random speed (px per ms), with a random
@@ -32,76 +33,69 @@ const LINES = {
 } as const;
 
 const canvas = useTemplateRef("canvas");
+// Paused while a showcase project is on screen: its background covers the
+// canvas, so nothing drawn would be seen. (So the squares' colour can be read
+// once: see pixelRipple.ts.)
+const showcaseActive = useShowcaseActive();
 let cleanup: (() => void) | undefined;
 
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 
 onMounted(() => {
    const el = canvas.value;
-   const area = el?.parentElement;
+   const area = el?.parentElement; // the fixed, full-screen wrapper
    if (!el || !area) return;
    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
    const renderer = createPixelRipple(el);
    if (!renderer) return;
    const cleanups: (() => void)[] = [];
-   const listen = <K extends keyof HTMLElementEventMap>(
-      type: K,
-      handler: (event: HTMLElementEventMap[K]) => void,
-      options?: AddEventListenerOptions,
-   ) => {
-      area.addEventListener(type, handler, options);
-      cleanups.push(() => area.removeEventListener(type, handler));
-   };
-
-   // The canvas's position, read as the pointer enters or presses (in page
-   // coordinates, so scrolling doesn't change it), not on every move: a
-   // layout read per move can force a reflow.
-   let origin = { left: 0, top: 0 };
-   const measure = () => {
-      const rect = el.getBoundingClientRect();
-      origin = { left: rect.left + scrollX, top: rect.top + scrollY };
-   };
 
    // >> TRAIL (devices that hover) =======================
-   // Lights squares every LOOK.spacing px the pointer moves, so a move leaves
-   // a trail and a still pointer leaves nothing. The speed is measured since
-   // the last lighting.
+   // Lights squares every LOOK.spacing px the pointer moves, anywhere on the
+   // page, so a move leaves a trail and a still pointer leaves nothing. The
+   // speed is measured since the last lighting. The canvas is fixed at the
+   // screen's top-left, so the pointer's clientX, clientY are its place on it.
    const touchOnly = window.matchMedia("(hover: none)").matches;
    if (!touchOnly) {
       let last: { x: number; y: number; time: number } | undefined;
-      listen("pointerenter", () => {
-         measure();
-         last = undefined;
+      const move = (event: PointerEvent) => {
+         if (event.pointerType === "touch") return;
+         if (showcaseActive.value) return void (last = undefined);
+         const x = event.clientX;
+         const y = event.clientY;
+         const time = event.timeStamp;
+         const distance = last ? Math.hypot(x - last.x, y - last.y) : 0;
+         if (last && distance < LOOK.spacing) return;
+         const elapsed = last ? Math.max(time - last.time, 1) : 1;
+         const speed = last ? distance / elapsed / LOOK.fastSpeed : 0;
+         last = { x, y, time };
+         renderer.light(x, y, speed);
+      };
+      // Leaving the window: start afresh on the way back in, rather than
+      // measuring one long, fast move across the gap.
+      const leave = () => (last = undefined);
+      const root = document.documentElement;
+      window.addEventListener("pointermove", move, { passive: true });
+      root.addEventListener("pointerleave", leave);
+      cleanups.push(() => {
+         window.removeEventListener("pointermove", move);
+         root.removeEventListener("pointerleave", leave);
       });
-      listen(
-         "pointermove",
-         (event) => {
-            const x = event.pageX - origin.left;
-            const y = event.pageY - origin.top;
-            const time = event.timeStamp;
-            const distance = last ? Math.hypot(x - last.x, y - last.y) : 0;
-            if (last && distance < LOOK.spacing) return;
-            const elapsed = last ? Math.max(time - last.time, 1) : 1;
-            const speed = last ? distance / elapsed / LOOK.fastSpeed : 0;
-            last = { x, y, time };
-            renderer.light(x, y, speed);
-         },
-         { passive: true },
-      );
    }
 
    // >> LINES (touch screens) =======================
    // A line is a mimicked pointer moving straight across the canvas, lighting
-   // squares every LOOK.spacing px as the trail does. Only while the parent is
-   // on screen: off screen, the next line waits until it's back.
+   // squares every LOOK.spacing px as the trail does. Only while the page is
+   // showing and no showcase project covers it: otherwise a line under way
+   // stops, and the next waits until it's back.
    if (touchOnly) {
       let timer = 0;
       let frame = 0;
-      let visible = true;
-      let waiting = false; // a line was due while off screen
+      let waiting = false; // a line was due while paused
+      const paused = () => document.hidden || showcaseActive.value;
 
       const runLine = () => {
-         if (!visible) {
+         if (paused()) {
             waiting = true;
             return;
          }
@@ -122,6 +116,10 @@ onMounted(() => {
          let lastTime: number | undefined;
 
          const step = (time: number) => {
+            if (paused()) {
+               waiting = true;
+               return;
+            }
             travelled += (time - (lastTime ?? time)) * speed;
             lastTime = time;
             // Every spacing px passed this frame, so fast lines stay even.
@@ -143,44 +141,21 @@ onMounted(() => {
          );
       };
 
-      const observer = new IntersectionObserver(([entry]) => {
-         visible = !!entry?.isIntersecting;
-         if (visible && waiting) {
-            waiting = false;
-            schedule();
-         }
-      });
-      observer.observe(area);
+      const resume = () => {
+         if (paused() || !waiting) return;
+         waiting = false;
+         schedule();
+      };
+      document.addEventListener("visibilitychange", resume);
+      const stopWatch = watch(showcaseActive, resume);
       schedule();
       cleanups.push(() => {
          clearTimeout(timer);
          cancelAnimationFrame(frame);
-         observer.disconnect();
+         document.removeEventListener("visibilitychange", resume);
+         stopWatch();
       });
    }
-
-   // >> RING (click or tap) =======================
-   // A click or tap sends a ring out across the whole canvas. Detected from
-   // pointer events, not `click`: iOS Safari doesn't fire click on elements
-   // that aren't links or buttons. A tap is a press and release close together
-   // in place and time; a touch that scrolls is cancelled by the browser
-   // (pointercancel, no pointerup), so it never counts.
-   const TAP = { distance: 10, ms: 500 };
-   let press: { x: number; y: number; time: number } | undefined;
-   listen("pointerdown", (event) => {
-      if (!event.isPrimary) return;
-      measure(); // a touch has no hover first, so measure here
-      press = { x: event.pageX, y: event.pageY, time: event.timeStamp };
-   });
-   listen("pointerup", (event) => {
-      if (!press || !event.isPrimary) return;
-      const moved = Math.hypot(event.pageX - press.x, event.pageY - press.y);
-      const tap = moved < TAP.distance && event.timeStamp - press.time < TAP.ms;
-      press = undefined;
-      if (tap)
-         renderer.ring(event.pageX - origin.left, event.pageY - origin.top);
-   });
-   listen("pointercancel", () => (press = undefined));
 
    cleanup = () => {
       cleanups.forEach((fn) => fn());

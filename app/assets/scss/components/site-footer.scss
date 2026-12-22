@@ -2,17 +2,16 @@
 // Abstracts ($variables, @include mixins) are auto-injected.
 
 .site-footer {
-   padding: 3rem 0 2rem;
-   color: clr(muted);
-   font-size: 0.875rem;
+   color: clr("bg");
+   background-color: clr("fg");
+   padding: width(0, 0, 1);
 
    nav {
       display: flex;
       flex-wrap: wrap;
       gap: $grid-gutter;
    }
-
    p {
-      margin: 0.75rem 0 0;
+      text-transform: uppercase;
    }
 }

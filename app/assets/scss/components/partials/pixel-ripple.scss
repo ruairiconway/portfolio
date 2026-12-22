@@ -1,15 +1,26 @@
 // Styles for app/components/partials/PixelRipple.vue (scoped).
 // Abstracts ($variables, @include mixins) are auto-injected.
 
-canvas.pixel-ripple {
-   position: absolute;
-   top: 0;
-   left: 0;
-   z-index: -1; // behind the parent's content (the parent isolates it)
-   display: block;
-   // Its size is set by the script, in whole dots: one canvas pixel per dot,
-   // scaled up without smoothing so the dots stay sharp.
-   image-rendering: pixelated;
+// Fixed behind the whole page, like the colour wash (z-index -1 sits above
+// the page's own background, below everything else; it comes after the wash
+// in app.vue, so it's drawn over it). The canvas can be up to one dot bigger
+// than the screen (it's sized in whole dots): clipped.
+.pixel-ripple {
+   position: fixed;
+   inset: 0;
+   z-index: -1;
+   height: 100lvh; // the largest viewport, so mobile toolbars never uncover it
+   overflow: clip;
    pointer-events: none;
    color: clr("fg"); // the squares' colour, read by the script
+
+   canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: block;
+      // Its size is set by the script, in whole dots: one canvas pixel per
+      // dot, scaled up without smoothing so the dots stay sharp.
+      image-rendering: pixelated;
+   }
 }

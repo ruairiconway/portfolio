@@ -9,10 +9,6 @@
  * instantly (no fading), each staying lit for its own random time after the
  * spread reaches it, so a lit patch breaks up from the middle out.
  *
- * A click sends a ring out from the pointer instead, across the whole canvas:
- * a band of squares, densest at its leading edge and thinning behind it
- * (▓ ▒ ░), each on while the band passes over it.
- *
  * Plain WebGL 1, no library. Kept cheap:
  * - One canvas pixel per dot (LOOK.dot CSS px), scaled up by CSS with
  *   `image-rendering: pixelated`, so the shader runs a fraction as often as at
@@ -22,7 +18,23 @@
  * - It only draws while a square is lit, at most LOOK.fps times a second, and
  *   stops (with the canvas cleared) once the last one is off.
  */
-import { toRGB } from './colorWash'
+// CSS colour -> [r, g, b] from 0 to 1, for the squares' colour.
+// rgb()/rgba(), which getComputedStyle gives for most colours, is read straight
+// from the text; anything else (e.g. oklch()) via a 1x1 canvas, which handles
+// any CSS colour but costs ~50ms to set up.
+const RGB = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i
+function toRGB(color: string): [number, number, number] {
+   const match = RGB.exec(color.trim())
+   if (match) return [+match[1]! / 255, +match[2]! / 255, +match[3]! / 255]
+   const context = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', {
+      willReadFrequently: true,
+   })
+   if (!context) return [1, 1, 1]
+   context.fillStyle = color
+   context.fillRect(0, 0, 1, 1)
+   const [r = 255, g = 255, b = 255] = context.getImageData(0, 0, 1, 1).data
+   return [r / 255, g / 255, b / 255]
+}
 
 export interface PixelRippleRenderer {
    /**
@@ -30,8 +42,6 @@ export interface PixelRippleRenderer {
     * corner. `speed` from 0 (slow) to 1 (fast, LOOK.fastSpeed or more).
     */
    light: (x: number, y: number, speed: number) => void
-   /** Send a ring out from x, y (as for light) across the whole canvas. */
-   ring: (x: number, y: number) => void
    destroy: () => void
 }
 
@@ -51,16 +61,11 @@ export const LOOK = {
    life: 0.8, // ...and at most (each square picks at random in between)
    spacing: 8, // px the pointer moves between each lighting
    fps: 60, // the most frames a second it draws (squares only switch on and off)
-   ringSpeed: 900, // px per second a click's ring travels
-   ringWidth: 120, // px, how thick the ring's band is
-   ringDensity: 0.85, // the share of squares in the band that light (0 to 1)
 }
 
 // Lightings on at once, oldest dropped first. At `spacing` px apart and up to
 // `life` seconds each (plus the time to spread), a fast swipe needs a fair few.
 const MAX_TOUCHES = 48
-// Rings travelling at once (clicks), oldest dropped first.
-const MAX_RINGS = 4
 
 const VERTEX = /* glsl */ `
 attribute vec2 aPos;
@@ -89,15 +94,6 @@ uniform float uLife;
 uniform vec4 uTouches[MAX_TOUCHES];
 uniform int uCount;
 
-// The rings still travelling, the first uRingCount of them. Each: xy = the
-// click (CSS px, bottom-left origin), z = when (seconds), w = a random seed.
-#define MAX_RINGS ${MAX_RINGS}
-uniform vec4 uRings[MAX_RINGS];
-uniform int uRingCount;
-uniform float uRingSpeed;
-uniform float uRingWidth;
-uniform float uRingDensity;
-
 float hash(vec2 p) {
    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -121,22 +117,8 @@ void main() {
    // its pattern is. The densest lighting still on wins. Cheapest test first:
    // most lightings are too far away.
    float shade = 0.0;
-
-   // Rings: a band behind each ring's front. 0 at the front (▓, one shade
-   // short of solid) to 1 at the back of the band (░); outside the band,
-   // nothing.
-   for (int i = 0; i < MAX_RINGS; i++) {
-      if (i >= uRingCount) break;
-      vec4 r = uRings[i];
-      float behind = ((uTime - r.z) * uRingSpeed - length(centre - r.xy)) / uRingWidth;
-      if (behind < 0.0 || behind > 1.0) continue;
-      if (hash(cell + r.w * 31.1) > uRingDensity) continue;
-      float s = (1.0 - behind) * mix(0.75, 1.0, hash(cell * 1.91 + r.w * 7.7));
-      shade = max(shade, ceil(s * 3.0)); // 1 to 3: ░ ▒ ▓
-   }
-
    for (int i = 0; i < MAX_TOUCHES; i++) {
-      if (i >= uCount || shade >= 4.0) break;
+      if (i >= uCount) break;
       vec4 t = uTouches[i];
       float fast = mix(uSlow, 1.0, floor(t.w) / 1000.0);
       float dist = length(centre - t.xy);
@@ -216,12 +198,6 @@ export function createPixelRipple(canvas: HTMLCanvasElement): PixelRippleRendere
    const uTime = uniform('uTime')
    const uTouches = uniform('uTouches')
    const uCount = uniform('uCount')
-   const uColor = uniform('uColor')
-   const uRings = uniform('uRings')
-   const uRingCount = uniform('uRingCount')
-   gl.uniform1f(uniform('uRingSpeed'), LOOK.ringSpeed)
-   gl.uniform1f(uniform('uRingWidth'), LOOK.ringWidth)
-   gl.uniform1f(uniform('uRingDensity'), LOOK.ringDensity)
    const uCell = uniform('uCell') // set by resize: smaller when narrow
    gl.uniform1f(uniform('uGap'), LOOK.gap)
    gl.uniform1f(uniform('uSpread'), LOOK.spread)
@@ -231,23 +207,14 @@ export function createPixelRipple(canvas: HTMLCanvasElement): PixelRippleRendere
    gl.uniform1f(uniform('uMinLife'), LOOK.minLife)
    gl.uniform1f(uniform('uLife'), LOOK.life)
 
-   // The squares take the canvas's CSS colour. Read when a burst of drawing
-   // starts (not on every lighting: it costs a style recalculation), and
-   // parsed only when it has changed, e.g. with the project colours.
-   let cssColor = ''
-   const updateColor = () => {
-      const color = getComputedStyle(canvas).color
-      if (color === cssColor) return
-      cssColor = color
-      gl.uniform3fv(uColor, toRGB(color))
-   }
+   // The squares take the canvas's CSS colour, read once: the trail is paused
+   // whenever it could differ (a showcase project's colours cover it; see
+   // PixelRipple.vue).
+   gl.uniform3fv(uniform('uColor'), toRGB(getComputedStyle(canvas).color))
 
    // The lightings still on, oldest first (so expired ones are at the front).
    const touches: [number, number, number, number][] = []
    const packed = new Float32Array(MAX_TOUCHES * 4)
-   // The rings still travelling, with when each has passed the furthest corner.
-   const rings: { ring: [number, number, number, number]; end: number }[] = []
-   const packedRings = new Float32Array(MAX_RINGS * 4)
 
    const start = performance.now()
    const now = () => (performance.now() - start) / 1000
@@ -259,23 +226,18 @@ export function createPixelRipple(canvas: HTMLCanvasElement): PixelRippleRendere
    // Draws, and says whether anything is still on.
    const draw = (time: number) => {
       while (touches.length && time - touches[0]![2] > touchLife) touches.shift()
-      while (rings.length && time > rings[0]!.end) rings.shift()
       touches.forEach((touch, i) => packed.set(touch, i * 4))
-      rings.forEach(({ ring }, i) => packedRings.set(ring, i * 4))
       gl.uniform1f(uTime, time)
       gl.uniform1i(uCount, touches.length)
       gl.uniform4fv(uTouches, packed)
-      gl.uniform1i(uRingCount, rings.length)
-      gl.uniform4fv(uRings, packedRings)
       gl.clear(gl.COLOR_BUFFER_BIT)
-      const on = touches.length > 0 || rings.length > 0
+      const on = touches.length > 0
       if (on) gl.drawArrays(gl.TRIANGLES, 0, 3)
       return on
    }
 
    const startDrawing = () => {
       if (frame) return
-      updateColor()
       frame = requestAnimationFrame(loop)
    }
 
@@ -292,8 +254,7 @@ export function createPixelRipple(canvas: HTMLCanvasElement): PixelRippleRendere
 
    // One canvas pixel per dot, in whole dots: the canvas's CSS size is rounded
    // up to them, so every dot is exactly LOOK.dot px.
-   let width = 0 // CSS px
-   let height = 0
+   let height = 0 // CSS px
    const resize = () => {
       const columns = Math.ceil(area.clientWidth / LOOK.dot)
       const rows = Math.ceil(area.clientHeight / LOOK.dot)
@@ -301,7 +262,6 @@ export function createPixelRipple(canvas: HTMLCanvasElement): PixelRippleRendere
       canvas.height = rows
       canvas.style.width = `${columns * LOOK.dot}px`
       canvas.style.height = `${rows * LOOK.dot}px`
-      width = columns * LOOK.dot
       height = rows * LOOK.dot
       const mobile = area.clientWidth < LOOK.mobileWidth
       gl.uniform1f(uCell, mobile ? LOOK.mobileCell : LOOK.cell)
@@ -318,17 +278,6 @@ export function createPixelRipple(canvas: HTMLCanvasElement): PixelRippleRendere
          if (touches.length === MAX_TOUCHES) touches.shift()
          const seed = Math.random() * 0.999
          touches.push([x, height - y, now(), Math.round(Math.min(Math.max(speed, 0), 1) * 1000) + seed])
-      },
-      ring(x, y) {
-         startDrawing()
-         if (rings.length === MAX_RINGS) rings.shift()
-         // Done once the back of its band has passed the furthest corner.
-         const furthest = Math.hypot(Math.max(x, width - x), Math.max(y, height - y))
-         const time = now()
-         rings.push({
-            ring: [x, height - y, time, Math.random()],
-            end: time + (furthest + LOOK.ringWidth + LOOK.cell) / LOOK.ringSpeed,
-         })
       },
       destroy() {
          cancelAnimationFrame(frame)

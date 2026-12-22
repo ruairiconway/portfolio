@@ -1,5 +1,9 @@
 <template>
-   <section ref="el" class="project-showcase">
+   <section
+      ref="el"
+      class="project-showcase"
+      :class="{ 'is-active': activeProject }"
+   >
       <div class="project-stage" :style="mediaRatios">
          <div class="project-headline-wrapper">
             <h2 ref="headline" v-once class="project-headline">
@@ -54,10 +58,16 @@
                         </ul>
                      </div>
                   </div>
+                  <!-- sizes: the mobile image is narrower than the screen (its
+                       height, at most 70svh, sets its width: ~250-370px on a
+                       phone, ~400-470px on a tablet), and @nuxt/image can't
+                       express that, so these are fixed widths close to it.
+                       They also give the browser 360, 480, 720 and 960px
+                       files to choose from. -->
                   <CmsImage
                      :="p.details.mobileImage"
                      fit="cover"
-                     sizes="phone:100vw tablet:480px"
+                     sizes="phone:360px tablet:480px"
                      class="project-cover-mobile"
                   />
                </nuxt-link>
@@ -85,9 +95,11 @@ import {
    utils,
    type DOMTarget,
    type Scope,
+   type ScrollObserver,
    type TextSplitter,
 } from "animejs";
 import { flickerText } from "~/utils/flickerText";
+import { SCRAMBLE, useShowcaseActive } from "~/utils/scramble";
 
 const props = defineProps<{ projects: ProjectsEntry[] }>();
 
@@ -97,16 +109,10 @@ const barTitle = useTemplateRef("barTitle");
 const barUrl = useTemplateRef("barUrl");
 const activeProject = ref<ProjectsEntry | null>(null);
 
-// >> SCRAMBLE =======================
-// How the headline and the bars scramble from one project's text to the next.
-const SCRAMBLE = {
-   chars: "A-Z0-9!%#",
-   perturbation: 1,
-   settleRate: 6,
-   duration: 600,
-   override: " ",
-   from: "random",
-} as const;
+// The hero scrambles its text away while a project is on screen. Reset on
+// unmount, so the hero isn't left empty on another page.
+const showcaseActive = useShowcaseActive();
+onBeforeUnmount(() => (showcaseActive.value = false));
 
 // >> HEADLINE =======================
 let splitter: TextSplitter | undefined;
@@ -196,7 +202,13 @@ const setColors = (project: ProjectsEntry | null, instant = false) => {
          "--color-bg": bg,
          "--color-fg": fg,
       });
-   animate(document.documentElement, { "--color-bg": bg, "--color-fg": fg });
+   // Short, and as long as the slide change: every frame of it restyles the
+   // whole page (the colours are custom properties on the root).
+   animate(document.documentElement, {
+      "--color-bg": bg,
+      "--color-fg": fg,
+      duration: 300,
+   });
 };
 
 // >> SCROLL =======================
@@ -234,26 +246,35 @@ const mediaRatios = computed(() => {
 });
 
 // Called from the scope setup, so the observers are rebuilt each time it re-runs.
+// The active project is whichever is in view, or none, checked after every
+// enter and leave. Not set from the events themselves: a jump (an anchor link,
+// a restored scroll position) can leave one project and land outside the
+// section without passing the first or last, so no event says "none". Checked
+// once all the observers have handled the scroll (a microtask), so going from
+// one project to the next never passes through none.
 const buildScroll = (self: Scope) => {
-   self.data.projectDetails.forEach((target: DOMTarget, i: number) => {
+   let queued = false;
+   const sync = () => {
+      if (queued) return;
+      queued = true;
+      queueMicrotask(() => {
+         queued = false;
+         const i = observers.findIndex((observer) => observer.isInView);
+         const project = props.projects[i] ?? null;
+         if (project === activeProject.value) return;
+         activeProject.value = project;
+         if (project) self.methods.scrollMedia?.(i);
+      });
+   };
+   const observers = self.data.projectDetails.map((target: DOMTarget) =>
       onScroll({
          target,
          enter: "center top",
          leave: "center bottom",
-         onEnter: () => {
-            activeProject.value = props.projects[i] ?? null;
-            self.methods.scrollMedia?.(i);
-         },
-         onLeaveBackward: () => {
-            if (i != 0) return;
-            activeProject.value = null;
-         },
-         onLeaveForward: () => {
-            if (i != props.projects.length - 1) return;
-            activeProject.value = null;
-         },
-      });
-   });
+         onEnter: sync,
+         onLeave: sync,
+      }),
+   ) as ScrollObserver[];
 };
 
 // >> SCROLL DRIFT =======================
@@ -408,6 +429,7 @@ useLenis((lenis) => {
 
 // >> WATCH =======================
 watch(activeProject, (project) => {
+   showcaseActive.value = !!project;
    scope.value?.methods.setHeadline?.(project?.title ?? "");
    scope.value?.methods.setColors?.(project);
    scope.value?.methods.setBars?.(project);

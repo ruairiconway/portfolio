@@ -1,0 +1,96 @@
+// Styles for app/components/blocks/Contact.vue (scoped).
+// Abstracts ($variables, @include mixins) are auto-injected.
+
+.contact {
+   min-height: 100svh;
+   padding: width(0, 0, 1);
+   padding-left: width(4, 4, 1);
+   position: relative;
+   // z-index: 1;
+   // pointer-events: none;
+   display: flex;
+   flex-direction: column;
+   justify-content: center;
+
+   form.contact-form {
+      display: flex;
+      flex-direction: column;
+      row-gap: 1.5rem;
+      align-self: flex-start;
+      // pointer-events: all;
+   }
+
+   // The honeypot: out of sight, but still in the form.
+   .bot-field {
+      position: absolute;
+      left: -9999px;
+   }
+
+   .field {
+      display: flex;
+      flex-direction: column;
+      row-gap: 0.5rem;
+   }
+
+   // Fields side by side, in equal columns (minmax(0, …) so an input's own
+   // width can't push its column wider).
+   div.field-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 1rem;
+      row-gap: 1.5rem;
+   }
+
+   span.optional {
+      color: clr("muted");
+   }
+
+   input[type="text"],
+   input[type="email"],
+   textarea {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 1px solid clr("fg");
+      border-radius: 0;
+      padding: 0.5rem 0.75rem;
+      background-color: clr("bg");
+   }
+
+   textarea {
+      resize: vertical;
+   }
+
+   button {
+      align-self: stretch;
+      font: inherit;
+      color: clr("bg");
+      background: clr("fg");
+      border: none;
+      padding: 0.5rem 1.5rem;
+      cursor: pointer;
+      @include h3;
+      &:disabled {
+         opacity: 0.6;
+         cursor: wait;
+      }
+   }
+
+   p.error {
+      margin: 0;
+   }
+
+   @include mq(tablet) {
+      padding-left: width(0, 0, 1);
+      background: clr("bg");
+      form.contact-form {
+         align-self: stretch;
+      }
+   }
+
+   @include mq(phone) {
+      div.field-row {
+         grid-template-columns: minmax(0, 1fr);
+      }
+   }
+}

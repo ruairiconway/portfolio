@@ -2,20 +2,18 @@
    <div v-if="page" id="page">
       <BlockHero :page="page" />
       <BlockProjectShowcase :projects="page.projects" />
-      <section class="spacer" :style="{ height: `100svh` }">
-         <h2>SAY Hí</h2>
-      </section>
+      <BlockContact />
    </div>
 </template>
 
 <script setup lang="ts">
 // CMS fields: cms/pages/[...slug].ts
-const route = useRoute();
 
 // >> QUERY =======================
-const { data: page } = await useAsyncData(`page-${route.path}`, async () => {
+// The home page only: content/pages/index.md (path: /), with every project.
+const { data: page } = await useAsyncData("page-home", async () => {
    const [page, projects] = await Promise.all([
-      queryCollection("pages").path(route.path).first(),
+      queryCollection("pages").path("/").first(),
       queryCollection("projects").order("title", "ASC").all(),
    ]);
    return page ? { ...page, projects } : null;

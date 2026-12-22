@@ -4,8 +4,9 @@
 // Add a weight or style: a new @font-face with the same font-family and its own
 // font-weight / font-style. WOFF2 only: every current browser supports it.
 //
-// @nuxt/fonts (nuxt.config.ts) leaves families declared here alone, so these
-// rules are the only ones for them.
+// @nuxt/fonts (nuxt.config.ts) is told to leave these families alone
+// (fonts.families, provider: 'none'), so these rules are the only ones for
+// them. Add a new family here? Add it there too.
 
 @font-face {
    font-family: 'Redaction50';
