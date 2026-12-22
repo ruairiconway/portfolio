@@ -72,11 +72,28 @@ if (favicon) {
    const ext = favicon.split(".").pop()?.toLowerCase() ?? "";
    useHead({ link: [{ rel: "icon", href: favicon, type: faviconTypes[ext] }] });
 } else {
-   // No favicon set yet: an empty icon stops browsers requesting /favicon.ico (a 404).
-   useHead({ link: [{ rel: "icon", href: "data:," }] });
+   // The default: a circle in the pixel trail's squares (public/favicon.*).
+   // The SVG for browsers that take one, the PNG for the rest, and a larger
+   // PNG for iOS home screens.
+   useHead({
+      link: [
+         { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+         {
+            rel: "icon",
+            href: "/favicon.png",
+            type: "image/png",
+            sizes: "32x32",
+         },
+         { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      ],
+   });
 }
 
 // Site-wide defaults. Pages override title, description and ogImage with their own.
+// The social image: the one set in the CMS, or by default the site title
+// beside the favicon's circle, at link-preview size (public/og-image.png,
+// 1200 x 630).
+const ogImage = seo.value?.image?.src || "/og-image.png";
 useSeoMeta({
    titleTemplate: (title) =>
       title
@@ -88,8 +105,8 @@ useSeoMeta({
    ogSiteName: site.value?.title,
    ogUrl: canonical,
    ogType: "website",
-   ogImage: absolute(seo.value?.image?.src),
-   twitterCard: seo.value?.image?.src ? "summary_large_image" : "summary",
+   ogImage: absolute(ogImage),
+   twitterCard: "summary_large_image",
    twitterSite: seo.value?.twitterHandle || undefined,
    robots: seo.value?.noindex ? "noindex, nofollow" : undefined,
 });

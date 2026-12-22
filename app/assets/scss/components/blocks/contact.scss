@@ -11,6 +11,11 @@
    display: flex;
    flex-direction: column;
    justify-content: center;
+   row-gap: 2rem;
+
+   h2.headline {
+      text-transform: uppercase;
+   }
 
    form.contact-form {
       display: flex;
@@ -82,7 +87,7 @@
 
    @include mq(tablet) {
       padding-left: width(0, 0, 1);
-      background: clr("bg");
+      // background: clr("bg");
       form.contact-form {
          align-self: stretch;
       }

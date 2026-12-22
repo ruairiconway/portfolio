@@ -44,4 +44,8 @@
    @include mq(desktop) {
       padding: width(0, 0, 1);
    }
+
+   @include mq(tablet) {
+      position: static;
+   }
 }

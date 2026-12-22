@@ -4,6 +4,7 @@
       :to="href"
       :target="newWindow ? '_blank' : undefined"
       :rel="newWindow ? 'noopener noreferrer' : undefined"
+      v-scramble-hover
       class="cms-button"
    >
       {{ text }}<span v-if="newWindow" class="cms-button__new-tab">(opens in a new tab)</span>

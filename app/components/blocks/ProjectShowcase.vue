@@ -278,9 +278,69 @@ const buildScroll = (self: Scope) => {
 };
 
 // >> SCROLL DRIFT =======================
-const DRIFT = {
-   factor: -1,
-   max: 200,
+// Off for now (felt jumpy): the frame lagged behind fast scrolling, offset by
+// the scroll velocity. Uncomment this, the animatable in the scope setup and
+// the useLenis callback (>> LENIS) to bring it back.
+// const DRIFT = {
+//    factor: -1,
+//    max: 200,
+// };
+
+// >> PEEK =======================
+// Before the showcase scrolls in (e.g. at the hero), the frame peeks up from
+// the bottom of the screen by PEEK of its height, then slides up to its place
+// (centred in the stage) as the section scrolls in, getting there as the
+// section's top reaches the top of the screen. Progress p: 0 with the
+// section's top at the bottom of the screen, 1 at the top.
+//
+// The frame's natural top is the section's top plus its offset in the stage
+// (offsetTop), so at p = 0 it sits at the screen's height plus that offset;
+// moving it up by the offset plus PEEK of the screen puts its top PEEK above
+// the bottom. That distance shrinks to 0 at p = 1.
+//
+// Set as the CSS translate property, which adds to the transform the scroll
+// drift animates (>> SCROLL DRIFT, off for now) instead of replacing it.
+const PEEK = 0.1; // of the screen's height (the stage is 100svh)
+let peekDistance = 0;
+let peekProgress = 1;
+const measurePeek = (frame: HTMLElement) => {
+   const stage = frame.offsetParent as HTMLElement | null;
+   peekDistance = frame.offsetTop + (stage?.clientHeight ?? 0) * PEEK;
+};
+const setPeek = (frame: HTMLElement, p: number) => {
+   if (p === peekProgress) return;
+   peekProgress = p;
+   frame.style.translate = p >= 1 ? "" : `0 ${-(1 - p) * peekDistance}px`;
+};
+// Progress from the scroll position itself, on every scroll: not an onScroll
+// observer, which only reports while the section is in its range, so a jump
+// past the whole range (an anchor link, a restored position) would leave the
+// frame where it was. Returns its cleanup.
+const buildPeek = (self: Scope) => {
+   const frame = self.data.frameEl as HTMLElement;
+   const section = el.value;
+   if (!section || self.matches.reduceMotion) return;
+   // The section's top on the page (px from its top), measured with the
+   // frame's offset and again on resize, not on every scroll.
+   let sectionTop = 0;
+   const measure = () => {
+      sectionTop = section.getBoundingClientRect().top + window.scrollY;
+      measurePeek(frame);
+      peekProgress = -1;
+      update();
+   };
+   const update = () => {
+      const height = window.innerHeight;
+      const top = sectionTop - window.scrollY;
+      setPeek(frame, utils.clamp(1 - top / height, 0, 1));
+   };
+   window.addEventListener("scroll", update, { passive: true });
+   window.addEventListener("resize", measure);
+   measure();
+   return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", measure);
+   };
 };
 
 // >> OVERLAY =======================
@@ -366,13 +426,13 @@ const scope = useAnime(el, (self) => {
    self.data.frameEl = utils.$(".project-frame")[0];
    self.data.projectDetails = utils.$(".project-meta");
    // On the frame, so the title and URL drift with the media (>> SCROLL DRIFT).
-   self.data.mediaDrift = self.matches.reduceMotion
-      ? undefined
-      : createAnimatable(self.data.frameEl, {
-           y: { unit: "px" },
-           duration: 400,
-           ease: "out(4)",
-        });
+   // self.data.mediaDrift = self.matches.reduceMotion
+   //    ? undefined
+   //    : createAnimatable(self.data.frameEl, {
+   //         y: { unit: "px" },
+   //         duration: 400,
+   //         ease: "out(4)",
+   //      });
    // One eased follower for the overlays' shared gap and how open they are,
    // set on the media wrapper so every slide inherits it (>> OVERLAY).
    // Not below desktop: without it the pointer handlers do nothing.
@@ -401,6 +461,7 @@ const scope = useAnime(el, (self) => {
    // scroll: put the slides back where they were, then watch for the next one
    utils.set(self.data.mediaEl.children, { y: `-${mediaIndex * 100}%` });
    buildScroll(self);
+   const stopPeek = buildPeek(self);
    // headline
    splitHeadline();
    // external link
@@ -410,6 +471,10 @@ const scope = useAnime(el, (self) => {
       urlSplitters.forEach((split) => split.revert());
       urlSplitters = [];
       unsplitBarUrl();
+      // Not anime's: back in place (>> PEEK), e.g. for reduced motion.
+      stopPeek?.();
+      (self.data.frameEl as HTMLElement).style.translate = "";
+      peekProgress = 1;
       // Not left to anime's revert: back to the stylesheet's colours.
       document.documentElement.style.removeProperty("--color-bg");
       document.documentElement.style.removeProperty("--color-fg");
@@ -417,15 +482,16 @@ const scope = useAnime(el, (self) => {
 });
 
 // >> LENIS =======================
-// Every frame, so only when the value changes (at rest it stays 0).
-let lastDrift = 0;
-useLenis((lenis) => {
-   const drift = scope.value?.data.mediaDrift;
-   const y = utils.clamp(lenis.velocity * DRIFT.factor, -DRIFT.max, DRIFT.max);
-   if (!drift || y === lastDrift) return;
-   lastDrift = y;
-   drift.y(y);
-});
+// The scroll drift (off, see >> SCROLL DRIFT). Every frame, so only when the
+// value changes (at rest it stays 0).
+// let lastDrift = 0;
+// useLenis((lenis) => {
+//    const drift = scope.value?.data.mediaDrift;
+//    const y = utils.clamp(lenis.velocity * DRIFT.factor, -DRIFT.max, DRIFT.max);
+//    if (!drift || y === lastDrift) return;
+//    lastDrift = y;
+//    drift.y(y);
+// });
 
 // >> WATCH =======================
 watch(activeProject, (project) => {

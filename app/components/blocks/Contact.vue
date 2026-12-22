@@ -5,6 +5,7 @@
              dashboard). Sent with fetch, so the page doesn't reload; without
              JavaScript it still posts normally. bot-field is a honeypot: hidden
              from people, so anything in it marks the submission as spam. -->
+      <h2 class="h3 headline">Let's work together!</h2>
       <form
          v-if="status !== 'sent'"
          name="contact"
@@ -82,7 +83,12 @@
             <textarea id="contact-idea" name="idea" rows="6" required />
          </div>
 
-         <button type="submit" :disabled="status === 'sending'">
+         <!-- v-scramble-hover: app/plugins/scrambleHover.ts -->
+         <button
+            v-scramble-hover
+            type="submit"
+            :disabled="status === 'sending'"
+         >
             {{ status === "sending" ? "Sending…" : "Send" }}
          </button>
          <p v-if="status === 'error'" class="error" role="alert">

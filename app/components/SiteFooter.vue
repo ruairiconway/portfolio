@@ -8,7 +8,7 @@
       </nav> -->
       <p class="p-s">
          {{ site?.title
-         }}<template v-if="nav?.copyright">. {{ nav.copyright }}</template>
+         }}<template v-if="nav?.copyright"> // {{ nav.copyright }}</template>
       </p>
    </footer>
 </template>
