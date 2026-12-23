@@ -91,11 +91,9 @@ const setUp = () => {
    const el = canvas.value;
    const area = el?.parentElement; // the fixed, full-screen wrapper
    if (!el || !area) return;
-   // With reduced motion, the trail still follows a mouse (the visitor's own
-   // movement), but touch screens' lines, which cross by themselves, don't
-   // run: there's nothing to draw (motion.ts).
+   // On with reduced motion too, touch screens' lines included: part of the
+   // site's feel (app/utils/motion.ts).
    const touchOnly = window.matchMedia("(hover: none)").matches;
-   if (touchOnly && prefersReducedMotion()) return;
    const renderer = createPixelRipple(el);
    if (!renderer) return;
    const cleanups: (() => void)[] = [];

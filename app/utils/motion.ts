@@ -3,17 +3,16 @@
  *
  * What it turns off: movement, the things that bother people sensitive to
  * motion. Things sliding or travelling across the screen (the contact
- * fields, the showcase's overlays and bars, the rise on a page change)
- * and the touch screens' lines that cross the screen by themselves
- * (PixelRipple).
+ * fields, the showcase's overlays and bars, the rise on a page change).
  *
  * What it leaves on: text changing in place (every scramble and flicker),
- * fades (colours, the loading screen, pages), the contact form's sent
- * collapse, and the trail, which only follows the visitor's own pointer.
- * Also some that move, kept on purpose as part of the site's feel: smooth
- * scrolling (Lenis, respectReducedMotion: false in app.vue), and the showcase
- * frame's slide in on first load (ProjectShowcase.vue, >> INTRO) with the peek
- * it slides into (>> PEEK), which moves only as the page is scrolled.
+ * fades (colours, the loading screen, pages) and the contact form's sent
+ * collapse. Also some that move, kept on purpose as part of the site's feel:
+ * smooth scrolling (Lenis, respectReducedMotion: false in app.vue), the
+ * showcase frame's slide in on first load (ProjectShowcase.vue, >> INTRO) with
+ * the peek it slides into (>> PEEK), which moves only as the page is scrolled,
+ * and the background trail (PixelRipple), the touch screens' lines that cross
+ * the screen by themselves included.
  */
 export const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
