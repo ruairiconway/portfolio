@@ -165,7 +165,6 @@ const setHeadline = (title: string): Promise<void> | void => {
    splitter?.revert();
    headline.value.textContent = title;
    const words: HTMLElement[] = splitHeadline().words;
-   if (scope.value?.matches.reduceMotion) return;
 
    const next = words.map((word) => word.textContent ?? "");
    words.forEach((word, i) => (word.textContent = previous[i] ?? ""));
@@ -182,7 +181,7 @@ const clearHeadline = (instant = false): Promise<void> => {
       headline.value.textContent = "";
       splitHeadline();
    };
-   if (instant || !current?.words.length || scope.value?.matches.reduceMotion) {
+   if (instant || !current?.words.length) {
       empty();
       return Promise.resolve();
    }
@@ -212,7 +211,7 @@ const setBars = (project: ProjectsEntry | null, instant = false) => {
    for (const [bar, text] of bars) {
       if (!bar) continue;
       const isUrl = bar === barUrl.value;
-      if (instant || scope.value?.matches.reduceMotion) {
+      if (instant) {
          bar.textContent = text;
          if (isUrl) splitBarUrl();
          continue;
@@ -367,12 +366,10 @@ const setPeek = (frame: HTMLElement, p: number) => {
 // handoff, from the same measurements, >> PAGE SCROLL): not an onScroll
 // observer, which only reports while the section is in its range, so a jump
 // past the whole range (an anchor link, a restored position) would leave the
-// frame where it was. In place, not peeking, with reduced motion (peekOff, set
-// by the scope setup).
-let peekOff = false;
+// frame where it was. With reduced motion too: it only moves as the page is
+// scrolled, and the intro slides the frame into it (app/utils/motion.ts).
 const updatePeek = () => {
    if (!frame.value || !measured) return;
-   if (peekOff) return setPeek(frame.value, 1);
    const top = section.top - window.scrollY;
    setPeek(frame.value, utils.clamp(1 - top / window.innerHeight, 0, 1));
 };
@@ -499,13 +496,12 @@ const scope = useAnime(el, (self) => {
    // scroll: put the slides back where they were, then watch for the next one
    utils.set(self.data.mediaEl.children, { y: `-${mediaIndex * 100}%` });
    buildScroll(self);
-   peekOff = !!self.matches.reduceMotion;
    updatePeek();
    // headline: split once it has text (setHeadline), not empty as the page
    // starts (>> EXTERNAL LINK says why)
    if (headline.value?.textContent?.trim()) splitHeadline();
    // external link
-   if (!self.matches.reduceMotion) scrambleUrls(self);
+   scrambleUrls(self);
    return () => {
       splitter?.revert();
       splitter = undefined;
@@ -669,7 +665,7 @@ onBeforeUnmount(() => stopPageScroll?.());
 //   handoff), not at all: it's simply there.
 // Hidden until then (.intro-pending). On anime's y (transform), so it adds to
 // the peek's translate (>> PEEK) rather than fighting it: scrolling during
-// the slide still moves it. None with reduced motion.
+// the slide still moves it. With reduced motion too (app/utils/motion.ts).
 const intro = useIntro();
 const INTRO = { duration: 800, ease: "out(4)" };
 let introSlide: JSAnimation | undefined;
@@ -688,7 +684,7 @@ watch(intro, (step) => {
    // scroll position after the intro has begun.
    const below =
       (el.value?.getBoundingClientRect().bottom ?? 0) < window.innerHeight / 2;
-   if (!frame || below || scope.value?.matches.reduceMotion) return endIntro();
+   if (!frame || below) return endIntro();
    // Its top to the screen's bottom edge, so it starts out of sight.
    const distance = Math.max(
       0,

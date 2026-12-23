@@ -119,11 +119,13 @@ useSeoMeta({
 
 // Smooth scrolling for the whole page: https://github.com/darkroomengineering/lenis
 // Defined once, outside the template: Lenis restarts whenever this object changes.
-// It follows the visitor's "reduce motion" setting by default (respectReducedMotion).
 // Add data-lenis-prevent to any element with its own scrolling, like a modal.
 const lenisOptions = {
    lerp: 0.1, // smoothing: lower is smoother and slower, 1 is off
    anchors: true, // smooth-scroll to #anchor links
    stopInertiaOnNavigate: true, // don't carry momentum onto the next page
+   // Smooth even with "reduce motion" on: it's part of the site's feel, and
+   // the smoothing is light (lerp). See app/utils/motion.ts.
+   respectReducedMotion: false,
 };
 </script>

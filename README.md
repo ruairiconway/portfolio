@@ -233,7 +233,7 @@ On `type: 'page'` collections, `omit` drops fields Nuxt Content provides itself:
 [Lenis](https://github.com/darkroomengineering/lenis) smooths page scrolling across the whole site. It's set up through its Nuxt module (`lenis/nuxt` in `nuxt.config.ts`), with one root instance in `app/app.vue`.
 
 - **Options:** `lenisOptions` in `app.vue`. `lerp` sets the smoothing (lower is smoother, `1` turns it off). Anchor links scroll smoothly, and scroll momentum stops when a link to another page is clicked.
-- **Reduced motion:** visitors with "reduce motion" turned on get normal, unsmoothed scrolling.
+- **Reduced motion:** scrolling stays smooth even with "reduce motion" turned on (`respectReducedMotion: false` in `lenisOptions`). Remove that line to give those visitors normal, unsmoothed scrolling.
 - **Nested scrolling:** add `data-lenis-prevent` to any element with its own scrolling (a modal, a code block, a dropdown) so it scrolls normally.
 - **In code:** use `useLenis()` in any component to get the instance or react to scroll, e.g. `useLenis((lenis) => console.log(lenis.scroll))`, or `lenis.value?.scrollTo('#contact')`.
 
@@ -251,10 +251,9 @@ import { animate, stagger } from "animejs";
 
 const root = useTemplateRef("root");
 const scope = useAnime(root, (scope) => {
-   if (scope.matches.reduceMotion) return;
    animate(".card", {
       opacity: [0, 1],
-      y: { from: "1rem" },
+      y: scope.matches.reduceMotion ? 0 : { from: "1rem" },
       delay: stagger(80),
    });
 
@@ -265,11 +264,11 @@ const scope = useAnime(root, (scope) => {
 ```
 
 - **Scoped:** selectors only match inside the component's root element, so `.card` won't hit another component's cards.
-- **Reduced motion:** `scope.matches.reduceMotion` is true when the visitor prefers reduced motion. The setup re-runs automatically if that setting changes.
+- **Reduced motion:** `scope.matches.reduceMotion` is true when the visitor prefers reduced motion. The setup re-runs automatically if that setting changes. Use it to drop movement (slides, travel across the screen, momentum), not every animation: text scrambles, flickers and fades stay on. `REDUCED_MOTION` in `app/utils/motion.ts` lists where the line is on this site.
 - **Cleanup:** animations stop and their inline styles are removed when the component unmounts.
 - **SSR:** the setup runs only in the browser, after the component mounts.
-- **Avoiding a flash:** content that animates in from hidden is visible in the prerendered HTML until the animation starts. To prevent that, hide it in the component's SCSS with `html.js` (added before first paint in `app.vue`) inside a `prefers-reduced-motion: no-preference` media query, and animate with explicit start and end values, e.g. `opacity: [0, 1]`. Without JavaScript or with reduced motion, it just shows.
-- **Page transitions:** pages fade between each other using anime.js. The old page fades out, then the new one fades in while rising slightly. With reduced motion, pages swap instantly. It's defined in `app/utils/pageTransition.ts` and applied with `<NuxtPage :transition="pageTransition">` in `app.vue`. To use a different transition on one page, set `definePageMeta({ pageTransition: … })` in that page. Elements outside the page can join in with a `data-page-transition` attribute: they fade out and back in with it. The footer has one, which also hides it jumping up while one page leaves and the next enters.
+- **Avoiding a flash:** content that animates in from hidden is visible in the prerendered HTML until the animation starts. To prevent that, hide it in the component's SCSS with `html.js` (added before first paint in `app.vue`) inside a `prefers-reduced-motion: no-preference` media query, and animate with explicit start and end values, e.g. `opacity: [0, 1]`. Without JavaScript, it just shows.
+- **Page transitions:** pages fade between each other using anime.js. The old page fades out, then the new one fades in while rising slightly. With reduced motion, pages still fade, without the rise. It's defined in `app/utils/pageTransition.ts` and applied with `<NuxtPage :transition="pageTransition">` in `app.vue`. To use a different transition on one page, set `definePageMeta({ pageTransition: … })` in that page. Elements outside the page can join in with a `data-page-transition` attribute: they fade out and back in with it. The footer has one, which also hides it jumping up while one page leaves and the next enters.
 - **Scroll-linked animation:** anime.js's `onScroll()` should work alongside Lenis, because Lenis moves the page's normal scroll position rather than faking it.
 
 ### Images

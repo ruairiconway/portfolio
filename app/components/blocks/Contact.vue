@@ -142,7 +142,8 @@ const el = useTemplateRef("el");
 // there, no scramble or slide: the headline once over half of it is above the
 // screen (>> PASSED), a field once any of it is.
 // Remembered across re-runs of the setup (on crossing the desktop breakpoint),
-// so what's in stays in. Nothing moves with reduced motion. None of it starts
+// so what's in stays in. With reduced motion the fields don't slide (they're
+// simply there), but the headline still scrambles in (motion.ts). None of it starts
 // under the loading screen (opened on the contact section): the setup runs
 // again once it's gone.
 const pending = ref(true);
@@ -165,7 +166,7 @@ let texts: string[] | undefined;
 const scope = useAnime(el, (self) => {
    if (intro.value === "loading") return;
    pending.value = false;
-   if (self.matches.reduceMotion || !el.value) return;
+   if (!el.value) return;
    const wrapper = utils.$("div.headline-wrapper")[0]!;
    const textEls = utils.$(TEXTS) as HTMLElement[];
    texts ??= textEls.map((text) => text.textContent ?? "");
@@ -207,10 +208,13 @@ const scope = useAnime(el, (self) => {
    // an IntersectionObserver's screen. The places are measured when the
    // layout may have moved (offsetTop, which a transform doesn't change), so
    // each scroll is only arithmetic. The watching stops once all are in.
+   // None waiting with reduced motion: they're in place already.
    const waiting = new Set(
-      (utils.$(FIELDS) as HTMLElement[]).filter(
-         (field) => !fieldsIn.has(field),
-      ),
+      self.matches.reduceMotion
+         ? []
+         : (utils.$(FIELDS) as HTMLElement[]).filter(
+              (field) => !fieldsIn.has(field),
+           ),
    );
    const places = new Map<HTMLElement, { top: number; height: number }>();
    const measure = () => {
@@ -295,8 +299,8 @@ watch(intro, (step, previous) => {
 // Once it's sent, each field's box (and the button) collapses from right to
 // left while its label scrambles out, top first. Then the thanks scrambles in
 // over the top of the form. The form keeps its place (only hidden), so the
-// page doesn't get shorter and jump while you're at the bottom of it. With
-// reduced motion, the thanks just shows.
+// page doesn't get shorter and jump while you're at the bottom of it. The same
+// with reduced motion: nothing here travels (motion.ts).
 const SENT = "Thanks! I'll be in touch soon.";
 const COLLAPSE = { duration: 600, ease: "inOut(3)", stagger: 60 };
 const form = useTemplateRef("form");
@@ -307,13 +311,11 @@ const sentMessage = ref("");
 const showSent = () => {
    status.value = "sent";
    sentMessage.value = SENT;
-   if (!sentText.value) return;
-   if (prefersReducedMotion()) sentText.value.textContent = SENT;
-   else scrambleTo(sentText.value, SENT);
+   if (sentText.value) scrambleTo(sentText.value, SENT);
 };
 
 const leave = async () => {
-   if (!form.value || prefersReducedMotion()) return showSent();
+   if (!form.value) return showSent();
    status.value = "leaving";
    const boxes = [
       ...form.value.querySelectorAll<HTMLElement>(

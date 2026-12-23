@@ -91,7 +91,11 @@ const setUp = () => {
    const el = canvas.value;
    const area = el?.parentElement; // the fixed, full-screen wrapper
    if (!el || !area) return;
-   if (prefersReducedMotion()) return;
+   // With reduced motion, the trail still follows a mouse (the visitor's own
+   // movement), but touch screens' lines, which cross by themselves, don't
+   // run: there's nothing to draw (motion.ts).
+   const touchOnly = window.matchMedia("(hover: none)").matches;
+   if (touchOnly && prefersReducedMotion()) return;
    const renderer = createPixelRipple(el);
    if (!renderer) return;
    const cleanups: (() => void)[] = [];
@@ -123,7 +127,6 @@ const setUp = () => {
    // Not over an element with v-trail-pause (app/plugins/trailPause.ts): there
    // it stops, and starts afresh once the pointer is off it. The showcase has
    // it, so the trail stops there, including while a project covers the page.
-   const touchOnly = window.matchMedia("(hover: none)").matches;
    if (!touchOnly) {
       let last: { x: number; y: number; time: number } | undefined;
       const move = (event: PointerEvent) => {

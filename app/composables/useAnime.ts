@@ -9,6 +9,8 @@ type ScopeSetup = (scope: Scope) => (() => void) | void
  * - Selectors inside the setup only match elements in `root`, so
  *   `animate('.title', …)` won't touch another component's `.title`.
  * - `scope.matches.reduceMotion` is true when the visitor prefers reduced motion.
+ *   Use it to drop movement, not every animation: see REDUCED_MOTION in
+ *   app/utils/motion.ts for where the line is.
  * - `scope.matches.desktop` is true below the desktop breakpoint (1024px), like
  *   `@include mq(desktop)`.
  *   The setup re-runs automatically if either of these changes.
@@ -22,8 +24,11 @@ type ScopeSetup = (scope: Scope) => (() => void) | void
  *
  *   const root = useTemplateRef('root')
  *   const scope = useAnime(root, (scope) => {
- *     if (scope.matches.reduceMotion) return
- *     animate('.item', { opacity: { from: 0 }, delay: stagger(80) })
+ *     animate('.item', {
+ *       opacity: { from: 0 },
+ *       y: scope.matches.reduceMotion ? 0 : { from: '1rem' },
+ *       delay: stagger(80),
+ *     })
  *
  *     // Methods can be called later from event handlers: scope.value?.methods.pulse()
  *     scope.add('pulse', () => animate('.button', { scale: [1, 1.05, 1] }))

@@ -88,14 +88,13 @@ const PRE_LOADER = `(function (config) {
    var el = document.querySelector(".page-loader-text");
    if (!el) return;
    var state = (window.__loader = { held: false });
-   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
    var start = 0, shown = "", step = -1, char = "";
    function frame(time) {
       start = start || time;
       var elapsed = time - start, text;
       if (elapsed >= config.in)
          text = String(Math.min(config.hold, Math.round(((elapsed - config.in) / config.min) * config.hold)));
-      else if (still || elapsed >= config.in / 2) text = "0";
+      else if (elapsed >= config.in / 2) text = "0";
       else {
          // A new random character each step, not every frame.
          var now = Math.floor(elapsed / (1000 / config.rate));
@@ -213,15 +212,11 @@ onMounted(async () => {
    const readyOrNot = Promise.race([pageReady(), wait(LOADER.maxWait)]).then(
       () => (ready = true),
    );
-   const reduceMotion = prefersReducedMotion();
-   // Scrambled to `value` (just set, with reduced motion), resolving once
-   // it's there.
+   // Scrambled to `value`, resolving once it's there. With reduced motion
+   // too: it's text changing in place, not movement (motion.ts).
    const scramble = (value: string, duration: number) => {
       const el = text.value;
-      if (!el || reduceMotion) {
-         if (el) el.textContent = value;
-         return reduceMotion ? wait(duration) : Promise.resolve();
-      }
+      if (!el) return Promise.resolve();
       return new Promise<void>((done) =>
          scrambleTo(el, value, SCRAMBLES(duration), {
             onComplete: () => done(),

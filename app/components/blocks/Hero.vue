@@ -136,7 +136,6 @@ const setText = (
    running = undefined;
    // Back to plain text, so the whole description scrambles (>> DESC FLICKER).
    unsplitDesc();
-   const reduceMotion = !!scope.value?.matches.reduceMotion;
    // Queried each time: reverting a split replaces the parts' contents.
    const parts = [...(desc.value?.querySelectorAll(".desc-part") ?? [])];
    const texts: [Element | null, string][] = [
@@ -146,7 +145,7 @@ const setText = (
          show ? (descParts.value[i]?.text ?? "") : "",
       ]),
    ];
-   if (instant || reduceMotion) {
+   if (instant) {
       releaseWidths();
       for (const [node, text] of texts) if (node) node.textContent = text;
       if (show) splitDesc();
@@ -169,12 +168,12 @@ const setText = (
    });
 };
 
-// Into characters for the flicker (none with reduced motion): only the email
+// Into characters for the flicker: only the email
 // link flickers (>> DESC FLICKER), so only it is split. Split, it has no
 // plain text left for the .text-link hover flicker to write into, so that
 // one stays off here: this flicker carries on under the pointer instead.
 const splitDesc = () => {
-   if (!desc.value || scope.value?.matches.reduceMotion) return;
+   if (!desc.value) return;
    unsplitDesc();
    splits = [...desc.value.querySelectorAll<HTMLElement>(".desc-part")]
       .filter((part) => part.matches(".text-link"))
@@ -195,12 +194,9 @@ const scope = useAnime(el, (self) => {
    // INTRO), not filled in (and the email split for its flicker) only to be
    // emptied: it's hidden till then anyway, and splitting is slow-ish as the
    // page starts (which holds up the loading screen, PageLoader.vue). With
-   // reduced motion there's no intro: filled in now.
-   const introToCome =
-      (intro.value === "loading" || intro.value === "pending") &&
-      !self.matches.reduceMotion;
+   // reduced motion too: it's text changing in place, not movement (motion.ts).
+   const introToCome = intro.value === "loading" || intro.value === "pending";
    setText(!showcaseActive.value && !introToCome, true);
-   if (self.matches.reduceMotion) return unsplitDesc;
    // An IntersectionObserver, not a scroll listener: the browser tells it when
    // the hero comes and goes, with no work on each scroll.
    let visible = true;
@@ -258,7 +254,7 @@ onMounted(async () => {
    );
    if (intro.value !== "pending") return;
    const methods = scope.value?.methods;
-   if (!methods?.setText || scope.value?.matches.reduceMotion) {
+   if (!methods?.setText) {
       intro.value = "done";
       return;
    }

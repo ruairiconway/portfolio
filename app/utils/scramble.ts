@@ -94,7 +94,7 @@ export const registerHeroText = (fn: HeroText) => {
  *
  * Straight to frame, skipping the hero's part, when the showcase takes over
  * first (the page opened, or its scroll position restored, on the showcase).
- * The frame doesn't slide below the showcase or with reduced motion: straight
+ * The frame doesn't slide when the page opens below the showcase: straight
  * to done. Only once: navigating back to the page doesn't replay it.
  */
 export type IntroStep = 'loading' | 'pending' | 'hero' | 'frame' | 'done'
