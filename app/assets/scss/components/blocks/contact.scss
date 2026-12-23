@@ -40,6 +40,12 @@
       }
    }
 
+   // The form, and the thanks over its top once it's sent (Contact.vue, >> SENT).
+   div.form-wrapper {
+      position: relative;
+      max-width: 40rem;
+   }
+
    form.contact-form {
       pointer-events: all;
       display: flex;
@@ -98,10 +104,35 @@
       margin: 0;
    }
 
+   // Collapsed and emptied by then: hidden only so it can't be read or
+   // reached, while it keeps its place.
+   form.contact-form.is-sent {
+      visibility: hidden;
+   }
+
+   p.sent {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      margin: 0;
+      pointer-events: all;
+      text-wrap: balance;
+   }
+
+   .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+   }
+
    @include mq(tablet) {
       padding-block: 5rem;
       padding-left: width(0, 0, 1);
-      form.contact-form {
+      div.form-wrapper {
          align-self: stretch;
       }
    }
