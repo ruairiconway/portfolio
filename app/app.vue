@@ -98,7 +98,7 @@ const ogImage = seo.value?.image?.src || "/og-image.png";
 useSeoMeta({
    titleTemplate: (title) =>
       title
-         ? `${title} ${seo.value?.titleSeparator ?? "·"} ${site.value?.title}`
+         ? `${site.value?.title} ${seo.value?.titleSeparator ?? "·"} ${title}`
          : (site.value?.title ?? ""),
    description: seo.value?.description,
    ogTitle: site.value?.title,

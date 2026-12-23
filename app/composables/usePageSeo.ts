@@ -29,7 +29,7 @@ export function usePageSeo({ title, description, image, type, overrides = {} }: 
    const fullTitle = () => {
       const siteTitle = site.value?.title ?? ''
       if (!metaTitle) return siteTitle
-      return `${metaTitle} ${separator || seo.value?.titleSeparator || '·'} ${siteTitle}`
+      return `${siteTitle} ${separator || seo.value?.titleSeparator || '·'} ${metaTitle}`
    }
 
    useSeoMeta({
@@ -43,7 +43,7 @@ export function usePageSeo({ title, description, image, type, overrides = {} }: 
          twitterCard: 'summary_large_image',
       }),
       ...(separator && {
-         titleTemplate: (t?: string) => (t ? `${t} ${separator} ${site.value?.title}` : site.value?.title ?? ''),
+         titleTemplate: (t?: string) => (t ? `${site.value?.title} ${separator} ${t}` : site.value?.title ?? ''),
       }),
       ...(overrides.twitterHandle && { twitterSite: overrides.twitterHandle }),
       // The global noindex setting (app.vue) still applies to every page.

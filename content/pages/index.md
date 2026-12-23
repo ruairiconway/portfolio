@@ -5,5 +5,11 @@ headline: RUAIRí CONWAY
 desc: |-
   Freelance Web Design & Development.
   Kinsale, Co.Cork, Ireland.
-seo: null
+seo:
+  title: Web Design & Develeopment
+  titleSeparator: ''
+  description: ''
+  image: ''
+  twitterHandle: ''
+  noindex: false
 ---
