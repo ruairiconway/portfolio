@@ -112,8 +112,8 @@
 </template>
 
 <script setup lang="ts">
-import { animate, scrambleText, utils } from "animejs";
-import { SCRAMBLE } from "~/utils/scramble";
+import { animate, utils } from "animejs";
+import { SCRAMBLE, scrambleTo, useIntro } from "~/utils/scramble";
 
 const el = useTemplateRef("el");
 
@@ -132,8 +132,11 @@ const el = useTemplateRef("el");
 // there, no scramble or slide: the headline once over half of it is above the
 // screen (>> PASSED), a field once any of it is.
 // Remembered across re-runs of the setup (on crossing the desktop breakpoint),
-// so what's in stays in. Nothing moves with reduced motion.
+// so what's in stays in. Nothing moves with reduced motion. None of it starts
+// under the loading screen (opened on the contact section): the setup runs
+// again once it's gone.
 const pending = ref(true);
+const intro = useIntro();
 const IN_VIEW = { rootMargin: "0px 0px -20% 0px" };
 // >> PASSED: an observer can't see a jump from below the screen to above it
 // (neither end is in its area, so nothing's reported). This one's area is
@@ -149,7 +152,8 @@ const fieldsIn = new WeakSet<Element>();
 // The text as written, read once (later, it may be part-scrambled).
 let texts: string[] | undefined;
 
-useAnime(el, (self) => {
+const scope = useAnime(el, (self) => {
+   if (intro.value === "loading") return;
    pending.value = false;
    if (self.matches.reduceMotion || !el.value) return;
    const wrapper = utils.$("div.headline-wrapper")[0]!;
@@ -166,11 +170,7 @@ useAnime(el, (self) => {
    const inView = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       headlineIsIn();
-      animate(textEls, {
-         innerHTML: scrambleText({
-            text: (_target, i) => texts?.[i] ?? "",
-            ...SCRAMBLE,
-         }),
+      scrambleTo(textEls, texts ?? [], SCRAMBLE, {
          onComplete: () => utils.set(textEls, { minHeight: "" }),
       });
    }, IN_VIEW);
@@ -192,23 +192,32 @@ useAnime(el, (self) => {
       passed.observe(wrapper);
    }
 
-   // >> FIELDS: checked against their places in the form (offsetTop, which
-   // a transform doesn't move), on scroll, while any is waiting: one moved
-   // below the window never meets an IntersectionObserver's screen. A few
-   // numbers a field; the listeners go once all are in.
+   // >> FIELDS: checked against their places in the form on scroll, while
+   // any is waiting (usePageScroll): one moved below the window never meets
+   // an IntersectionObserver's screen. The places are measured when the
+   // layout may have moved (offsetTop, which a transform doesn't change), so
+   // each scroll is only arithmetic. The watching stops once all are in.
    const waiting = new Set(
       (utils.$(FIELDS) as HTMLElement[]).filter(
          (field) => !fieldsIn.has(field),
       ),
    );
+   const places = new Map<HTMLElement, { top: number; height: number }>();
+   const measure = () => {
+      for (const field of waiting) {
+         if (!field.offsetParent) continue;
+         places.set(field, {
+            top: pageBox(field.offsetParent).top + field.offsetTop,
+            height: field.offsetHeight,
+         });
+      }
+      // Below the window, at its current height.
+      utils.set([...waiting], { y: window.innerHeight });
+   };
    const fieldIsIn = (field: HTMLElement) => {
       waiting.delete(field);
       fieldsIn.add(field);
    };
-   // Where its top would be on screen, in place.
-   const placeTop = (field: HTMLElement) =>
-      (field.offsetParent?.getBoundingClientRect().top ?? 0) + field.offsetTop;
-   const below = () => utils.set([...waiting], { y: window.innerHeight });
    const slide = (field: HTMLElement, top: number, i: number) => {
       fieldIsIn(field);
       // To its top on the bottom edge (both out of sight), then up.
@@ -220,41 +229,42 @@ useAnime(el, (self) => {
          delay: i * SLIDE.stagger,
       });
    };
+   // Where its top would be on screen, in place.
+   const screenTop = (field: HTMLElement) =>
+      (places.get(field)?.top ?? 0) - window.scrollY;
    const check = () => {
       let arriving = 0;
       for (const field of waiting) {
-         if (!field.isConnected) {
+         const place = places.get(field);
+         if (!field.isConnected || !place) {
             waiting.delete(field);
             continue;
          }
-         const top = placeTop(field);
+         const top = screenTop(field);
          if (top < 0) {
             fieldIsIn(field);
             utils.set(field, { y: 0 });
-         } else if (top + field.offsetHeight <= window.innerHeight)
+         } else if (top + place.height <= window.innerHeight)
             slide(field, top, arriving++);
       }
       if (!waiting.size) stop();
    };
-   const onResize = () => {
-      below();
-      check();
-   };
    // Tabbed to: in now (the page can't scroll to it down there).
    const onFocus = (event: FocusEvent) => {
       const field = [...waiting].find((f) => f.contains(event.target as Node));
-      if (field) slide(field, placeTop(field), 0);
+      if (field) slide(field, screenTop(field), 0);
    };
+   let stopWatching: (() => void) | undefined;
+   let stopped = false;
    const stop = () => {
-      window.removeEventListener("scroll", check);
-      window.removeEventListener("resize", onResize);
+      stopped = true;
+      stopWatching?.();
       el.value?.removeEventListener("focusin", onFocus);
    };
-   window.addEventListener("scroll", check, { passive: true });
-   window.addEventListener("resize", onResize);
    el.value.addEventListener("focusin", onFocus);
-   below();
-   check();
+   stopWatching = watchPageScroll({ measure, scroll: check });
+   // All in already, on the first check (before there was anything to stop).
+   if (stopped) stopWatching();
 
    return () => {
       inView.disconnect();
@@ -265,6 +275,10 @@ useAnime(el, (self) => {
       // empties it again if it isn't in yet (measuring it with the text).
       textEls.forEach((text, i) => (text.textContent = texts?.[i] ?? ""));
    };
+});
+
+watch(intro, (step, previous) => {
+   if (previous === "loading") scope.value?.refresh();
 });
 
 // >> SUBMIT =======================

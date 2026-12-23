@@ -112,7 +112,8 @@ export default defineNuxtConfig({
    nitro: {
       prerender: {
          crawlLinks: true,
-         routes: ['/'],
+         // robots.txt and sitemap.xml: server/routes/.
+         routes: ['/', '/robots.txt', '/sitemap.xml'],
          // Never let the crawler write over the CMS admin page in public/admin.
          ignore: ['/admin'],
       },

@@ -2,7 +2,14 @@
 // Abstracts ($variables, @include mixins) are auto-injected.
 
 // `fit`: fill the container, which sets the size (e.g. with aspect-ratio).
-// Width and height override the image's own width/height attributes.
+// The <picture> fills it, and the image the <picture>. Width and height
+// override the image's own width/height attributes.
+.cms-picture--fill {
+   display: block;
+   width: 100%;
+   height: 100%;
+}
+
 .cms-image--cover,
 .cms-image--contain {
    width: 100%;

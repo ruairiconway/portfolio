@@ -17,16 +17,24 @@ interface PageSeo {
 export function usePageSeo({ title, description, image, type, overrides = {} }: PageSeo) {
    const { siteUrl } = useRuntimeConfig().public
    const { data: site } = useNuxtData<{ title: string }>('site')
+   const { data: seo } = useNuxtData<{ titleSeparator?: string }>('seo')
 
    // Blank CMS fields can be saved as empty strings, so treat those as unset.
    const metaTitle = overrides.title || title
    const desc = overrides.description || description
    const img = overrides.image?.src || image
    const separator = overrides.titleSeparator
+   // As the tab's title reads (the title template, here or in app.vue), for
+   // link previews too: not just the page's own title (e.g. "Home").
+   const fullTitle = () => {
+      const siteTitle = site.value?.title ?? ''
+      if (!metaTitle) return siteTitle
+      return `${metaTitle} ${separator || seo.value?.titleSeparator || '·'} ${siteTitle}`
+   }
 
    useSeoMeta({
       title: metaTitle,
-      ogTitle: metaTitle,
+      ogTitle: fullTitle,
       description: desc,
       ogDescription: desc,
       ogType: type,

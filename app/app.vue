@@ -11,6 +11,7 @@
       </main>
       <SiteFooter />
    </div>
+   <PageLoader /><!-- the loading screen, on first load -->
    <DevGrid v-if="isDev" />
 </template>
 
@@ -106,6 +107,14 @@ useSeoMeta({
    ogUrl: canonical,
    ogType: "website",
    ogImage: absolute(ogImage),
+   // The default image's size and description (public/og-image.png), so link
+   // previews can lay it out before it loads. A CMS image's aren't known here.
+   ...(!seo.value?.image?.src && {
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+      ogImageAlt: site.value?.title,
+      ogImageType: "image/png" as const,
+   }),
    twitterCard: "summary_large_image",
    twitterSite: seo.value?.twitterHandle || undefined,
    robots: seo.value?.noindex ? "noindex, nofollow" : undefined,

@@ -1,7 +1,7 @@
 import { animate } from 'animejs'
 import type { TransitionProps } from 'vue'
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+import { prefersReducedMotion as reducedMotion } from '~/utils/motion'
 
 /**
  * The page, plus anything outside it marked with data-page-transition (e.g. the

@@ -1,8 +1,9 @@
+import { animate, scrambleText, type AnimationParams } from 'animejs'
+
 /**
  * How text scrambles from one value to the next with anime.js's scrambleText:
- * the showcase's headline and bars, and the hero's text.
- *
- *   animate(el, { innerHTML: scrambleText({ text, ...SCRAMBLE }) })
+ * the showcase's headline and bars, the hero's text and the contact headline.
+ * See scrambleTo.
  */
 export const SCRAMBLE = {
    chars: 'A-Z0-9!%#',
@@ -18,6 +19,31 @@ export const SCRAMBLE = {
  * turns as the page scrolls (see setHeroText), so each is half as long.
  */
 export const HANDOFF_SCRAMBLE = { ...SCRAMBLE, duration: SCRAMBLE.duration / 2 } as const
+
+type ScrambleParams = NonNullable<Parameters<typeof scrambleText>[0]>
+
+/**
+ * Scrambles each element's text to the text at the same place in `texts`
+ * (empty past its end, or for all of them with ''), as one animation, which
+ * completes once every one has settled. `params`: anything else for
+ * anime.js's animate, e.g. onComplete.
+ *
+ *   scrambleTo([title, url], ['Zirkulu', 'zirkulu.com'])
+ *   scrambleTo(words, '', HANDOFF_SCRAMBLE, { onComplete })
+ */
+export const scrambleTo = (
+   targets: Element | Element[],
+   texts: string | string[],
+   scramble: ScrambleParams = SCRAMBLE,
+   params: AnimationParams = {},
+) =>
+   animate(targets, {
+      innerHTML: scrambleText({
+         text: (_target: unknown, i: number) => (typeof texts === 'string' ? texts : (texts[i] ?? '')),
+         ...scramble,
+      }),
+      ...params,
+   })
 
 /**
  * Whether the project showcase has a project on screen, as far as the rest of
@@ -54,18 +80,32 @@ export const registerHeroText = (fn: HeroText) => {
 }
 
 /**
- * The page's intro, on first load at the top of the page (Hero.vue, then
+ * The page's intro, on first load (PageLoader.vue, Hero.vue, then
  * ProjectShowcase.vue):
  *
- *   pending  until the page has loaded: the hero's text and the showcase's
+ *   loading  the loading screen covers the page, counting up to 100% (from
+ *            the server's HTML on). Nothing on the page animates in yet: the
+ *            showcase's headline and the contact section wait for the next step
+ *   pending  until the hero's fonts have loaded: the hero's text and the showcase's
  *            frame are hidden (from the server's HTML on, so nothing flashes)
  *   hero     the hero's text scrambles in from empty
- *   frame    then the frame slides up from below the screen into its peek
+ *   frame    then the frame slides up from below the screen into its place
  *   done     everything as normal
  *
- * Straight to done, with no intro, when the showcase takes over first (the
- * page opened, or was scrolled, down to it before the intro got going) or
- * with reduced motion. Only once: navigating back to the page doesn't replay it.
+ * Straight to frame, skipping the hero's part, when the showcase takes over
+ * first (the page opened, or its scroll position restored, on the showcase).
+ * The frame doesn't slide below the showcase or with reduced motion: straight
+ * to done. Only once: navigating back to the page doesn't replay it.
  */
-export type IntroStep = 'pending' | 'hero' | 'frame' | 'done'
-export const useIntro = () => useState<IntroStep>('intro', () => 'pending')
+export type IntroStep = 'loading' | 'pending' | 'hero' | 'frame' | 'done'
+export const useIntro = () => useState<IntroStep>('intro', () => 'loading')
+
+/**
+ * Whether the loading screen is fading back to the page's colours, the last
+ * part of the intro's loading step (PageLoader.vue). The pixel trail, drawn
+ * over it while it's up, fades its colour with it (PixelRipple.vue).
+ */
+export const useLoaderLeaving = () => useState('loader-leaving', () => false)
+
+/** How long that fade takes, in ms: the loading screen's and the trail's. */
+export const LOADER_FADE = 300

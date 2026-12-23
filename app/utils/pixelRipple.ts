@@ -42,6 +42,8 @@ export interface PixelRippleRenderer {
     * corner. `speed` from 0 (slow) to 1 (fast, LOOK.fastSpeed or more).
     */
    light: (x: number, y: number, speed: number) => void
+   /** Take the canvas's CSS colour again, e.g. each frame while it changes. */
+   readColor: () => void
    destroy: () => void
 }
 
@@ -53,7 +55,7 @@ export const LOOK = {
    gap: 0, // px between squares (a multiple of dot)
    spread: 300, // px per second the squares spread out from the pointer
    reach: 120, // px, the furthest a fast pointer's squares spread
-   mobileReach: 52, // px, the same below mobileWidth
+   mobileReach: 80, // px, the same below mobileWidth
    slow: 0.3, // how far and strong a slow pointer is, next to a fast one (1)
    fastSpeed: 2, // px per ms: as fast as it gets (used by <PixelRipple>)
    dot: 2, // px, the size of the dots in a square's pattern, and of a canvas pixel
@@ -210,8 +212,17 @@ export function createPixelRipple(canvas: HTMLCanvasElement): PixelRippleRendere
    // The squares take the canvas's CSS colour, read once: nothing is drawn
    // whenever it could differ (a showcase project's colours cover it; the
    // pointer trail stops over the showcase, and the touch lines pause; see
-   // PixelRipple.vue).
-   gl.uniform3fv(uniform('uColor'), toRGB(getComputedStyle(canvas).color))
+   // PixelRipple.vue). Except over the loading screen, where it's inverted
+   // and then fades back: read again then (readColor).
+   const uColor = uniform('uColor')
+   let color = ''
+   const readColor = () => {
+      const next = getComputedStyle(canvas).color
+      if (next === color) return
+      color = next
+      gl.uniform3fv(uColor, toRGB(next))
+   }
+   readColor()
 
    // The lightings still on, oldest first (so expired ones are at the front).
    const touches: [number, number, number, number][] = []
@@ -280,6 +291,7 @@ export function createPixelRipple(canvas: HTMLCanvasElement): PixelRippleRendere
          const seed = Math.random() * 0.999
          touches.push([x, height - y, now(), Math.round(Math.min(Math.max(speed, 0), 1) * 1000) + seed])
       },
+      readColor,
       destroy() {
          cancelAnimationFrame(frame)
          resizeObserver.disconnect()

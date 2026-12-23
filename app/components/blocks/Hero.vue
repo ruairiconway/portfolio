@@ -4,10 +4,19 @@
    <section
       ref="el"
       class="hero"
-      :class="{ 'below-fold': belowFold, 'intro-pending': intro === 'pending' }"
+      :class="{
+         'below-fold': belowFold,
+         'intro-pending': intro === 'loading' || intro === 'pending',
+      }"
    >
       <!-- v-trail-pause: no pixel trail over the text (app/plugins/trailPause.ts). -->
-      <h1 ref="headline" v-trail-pause class="h1 headline">
+      <!-- --words: its height, a line a word (hero.scss). -->
+      <h1
+         ref="headline"
+         v-trail-pause
+         class="h1 headline"
+         :style="{ '--words': headlineWords }"
+      >
          {{ page.headline }}
       </h1>
       <!-- A block per line: a newline in the text would be scrambled away
@@ -42,18 +51,13 @@
 
 <script lang="ts" setup>
 import type { PagesEntry } from "#cms";
-import {
-   animate,
-   scrambleText,
-   splitText,
-   type JSAnimation,
-   type TextSplitter,
-} from "animejs";
+import { splitText, type JSAnimation, type TextSplitter } from "animejs";
 import { flickerText } from "~/utils/flickerText";
 import {
    HANDOFF_SCRAMBLE,
    SCRAMBLE,
    registerHeroText,
+   scrambleTo,
    useBelowFold,
    useIntro,
    useShowcaseActive,
@@ -69,6 +73,9 @@ const desc = useTemplateRef("desc");
 const showcaseActive = useShowcaseActive();
 const belowFold = useBelowFold();
 const intro = useIntro();
+const headlineWords = computed(
+   () => props.page.headline.trim().split(/\s+/).length,
+);
 // >> DESC =======================
 // The page's description, a line per line, then the email, as a link after a
 // mail icon, the only part that flickers (>> DESC FLICKER).
@@ -91,6 +98,34 @@ const descParts = computed(() => descLines.value.flat());
 let splits: TextSplitter[] = [];
 let running: { animation: JSAnimation; done: () => void } | undefined;
 
+// >> HELD WIDTHS: the headline and the description are centred, each as wide
+// as its text (the headline its longest word, the description its widest
+// line, the email line its link), so as the letters scramble each would
+// change width every frame and everything centred would move: a layout shift
+// to the browser (CLS). For the length of a scramble each is held at its
+// width with the text in: measured just before, by putting the text in for a
+// moment (one layout, no paint). The scramble may run past it for a frame or
+// two (a wider stand-in letter), but nothing moves.
+const held = () =>
+   [
+      headline.value,
+      desc.value,
+      ...(desc.value?.querySelectorAll<HTMLElement>("a.desc-part") ?? []),
+   ].filter((node): node is HTMLElement => !!node);
+const holdWidths = (texts: [Element | null, string][]) => {
+   releaseWidths();
+   const before = texts.map(([node]) => node?.textContent ?? "");
+   texts.forEach(([node], i) => {
+      if (!node) return;
+      node.textContent =
+         i === 0 ? props.page.headline : (descParts.value[i - 1]?.text ?? "");
+   });
+   const widths = held().map((node) => node.getBoundingClientRect().width);
+   texts.forEach(([node], i) => node && (node.textContent = before[i] ?? ""));
+   held().forEach((node, i) => (node.style.width = `${widths[i]}px`));
+};
+const releaseWidths = () => held().forEach((node) => (node.style.width = ""));
+
 const setText = (
    show: boolean,
    instant = false,
@@ -112,21 +147,20 @@ const setText = (
       ]),
    ];
    if (instant || reduceMotion) {
+      releaseWidths();
       for (const [node, text] of texts) if (node) node.textContent = text;
       if (show) splitDesc();
       return Promise.resolve();
    }
+   holdWidths(texts);
    // One animation, so it completes once, when every line has settled.
    const targets = texts.map(([node]) => node).filter((node) => !!node);
    const next = texts.filter(([node]) => !!node).map(([, text]) => text);
    return new Promise((done) => {
-      const animation = animate(targets, {
-         innerHTML: scrambleText({
-            text: (_target, i) => next[i] ?? "",
-            ...scramble,
-         }),
+      const animation = scrambleTo(targets, next, scramble, {
          onComplete: () => {
             running = undefined;
+            releaseWidths();
             if (show) splitDesc();
             done();
          },
@@ -157,7 +191,15 @@ const unsplitDesc = () => {
 // showing. The rest of the description stays still.
 const scope = useAnime(el, (self) => {
    self.add("setText", setText);
-   setText(!showcaseActive.value, true);
+   // Empty while the intro is still to come (it scrambles the text in, >>
+   // INTRO), not filled in (and the email split for its flicker) only to be
+   // emptied: it's hidden till then anyway, and splitting is slow-ish as the
+   // page starts (which holds up the loading screen, PageLoader.vue). With
+   // reduced motion there's no intro: filled in now.
+   const introToCome =
+      (intro.value === "loading" || intro.value === "pending") &&
+      !self.matches.reduceMotion;
+   setText(!showcaseActive.value && !introToCome, true);
    if (self.matches.reduceMotion) return unsplitDesc;
    // An IntersectionObserver, not a scroll listener: the browser tells it when
    // the hero comes and goes, with no work on each scroll.
@@ -185,25 +227,43 @@ onMounted(() => {
 onBeforeUnmount(() => unregister?.());
 
 // >> INTRO =======================
-// On first load at the top: once the page has loaded, the text scrambles in
-// from empty, then the showcase's frame comes in (useIntro). The text sits
-// hidden (.intro-pending) until then. If the showcase takes over first
-// (opened or scrolled down to it, even mid-scramble), it calls the intro off
-// (done), and its hide stops this scramble: the frame doesn't follow.
-onMounted(async () => {
-   if (intro.value !== "pending") return;
-   if (document.readyState !== "complete")
-      await new Promise((loaded) =>
-         window.addEventListener("load", loaded, { once: true }),
+// On first load, once the loading screen has gone (PageLoader.vue) and the
+// text's fonts have loaded (so the scramble never starts in a fallback font),
+// the text scrambles in from empty, then the showcase's frame comes in
+// (useIntro). The text sits hidden (.intro-pending) until then. Opened on the
+// showcase (it took over under the loading screen), straight to the frame. If
+// the showcase takes over mid-scramble, its hide stops this scramble and
+// skips straight to the frame.
+const introPending = () =>
+   new Promise<void>((resolve) => {
+      const stop = watch(
+         intro,
+         (step) => {
+            if (step === "loading") return;
+            queueMicrotask(() => stop());
+            resolve();
+         },
+         { immediate: true },
       );
+   });
+onMounted(async () => {
+   if (intro.value !== "loading" && intro.value !== "pending") return;
+   await introPending();
+   if (intro.value !== "pending") return;
+   // Each font the text uses (by its computed font), loaded or failed.
+   await Promise.all(
+      [headline.value, desc.value]
+         .filter((el) => !!el)
+         .map((el) => document.fonts.load(getComputedStyle(el).font)),
+   );
    if (intro.value !== "pending") return;
    const methods = scope.value?.methods;
-   if (
-      !methods?.setText ||
-      showcaseActive.value ||
-      scope.value?.matches.reduceMotion
-   ) {
+   if (!methods?.setText || scope.value?.matches.reduceMotion) {
       intro.value = "done";
+      return;
+   }
+   if (showcaseActive.value) {
+      intro.value = "frame";
       return;
    }
    await methods.setText(false, true);

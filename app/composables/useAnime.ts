@@ -40,7 +40,7 @@ export function useAnime(root: MaybeRefOrGetter<HTMLElement | null | undefined>,
       scope.value = createScope({
          root: toValue(root) ?? undefined,
          mediaQueries: {
-            reduceMotion: '(prefers-reduced-motion: reduce)',
+            reduceMotion: REDUCED_MOTION,
             // Same as @include mq(desktop) ($breakpoints in _variables.scss).
             desktop: '(width < 1024px)',
          },

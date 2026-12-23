@@ -8,16 +8,26 @@
    >
       <div class="project-stage" :style="mediaRatios">
          <div class="project-headline-wrapper">
-            <h2 ref="headline" v-once class="project-headline">
+            <!-- aria-hidden: the active project's title, big, scrambling as
+                 it changes: each project's title is already a heading below
+                 (.project-meta-headline), so screen readers skip this one,
+                 and its empty state isn't an empty heading to them. -->
+            <h2
+               ref="headline"
+               v-once
+               class="project-headline"
+               aria-hidden="true"
+            >
                {{ activeProject?.title }}
             </h2>
          </div>
          <!-- intro-pending: hidden until it comes in with the intro (useIntro). -->
          <div
+            ref="frame"
             class="project-frame"
             :class="{
                'is-empty': !activeProject,
-               'intro-pending': intro === 'pending' || intro === 'hero',
+               'intro-pending': ['loading', 'pending', 'hero'].includes(intro),
             }"
          >
             <div class="m-title">
@@ -104,7 +114,6 @@ import {
    animate,
    createAnimatable,
    onScroll,
-   scrambleText,
    splitText,
    utils,
    type DOMTarget,
@@ -116,6 +125,7 @@ import { flickerText } from "~/utils/flickerText";
 import {
    HANDOFF_SCRAMBLE,
    SCRAMBLE,
+   scrambleTo,
    setHeroText,
    useBelowFold,
    useIntro,
@@ -128,6 +138,7 @@ const el = useTemplateRef("el");
 const headline = useTemplateRef("headline");
 const barTitle = useTemplateRef("barTitle");
 const barUrl = useTemplateRef("barUrl");
+const frame = useTemplateRef("frame");
 const activeProject = ref<ProjectsEntry | null>(null);
 
 // The hero scrambles its text away while a project is on screen. Reset on
@@ -158,12 +169,7 @@ const setHeadline = (title: string): Promise<void> | void => {
 
    const next = words.map((word) => word.textContent ?? "");
    words.forEach((word, i) => (word.textContent = previous[i] ?? ""));
-   animate(words, {
-      innerHTML: scrambleText({
-         text: (_target, i) => next[i] ?? "",
-         ...HANDOFF_SCRAMBLE,
-      }),
-   });
+   scrambleTo(words, next, HANDOFF_SCRAMBLE);
 };
 
 // instant: empty at once (the hero's text is coming in, >> HERO HANDOFF),
@@ -181,8 +187,7 @@ const clearHeadline = (instant = false): Promise<void> => {
       return Promise.resolve();
    }
    return new Promise((done) => {
-      animate(current.words, {
-         innerHTML: scrambleText({ text: "", ...HANDOFF_SCRAMBLE }),
+      scrambleTo(current.words, "", HANDOFF_SCRAMBLE, {
          onComplete: () => {
             empty();
             done();
@@ -212,8 +217,7 @@ const setBars = (project: ProjectsEntry | null, instant = false) => {
          if (isUrl) splitBarUrl();
          continue;
       }
-      animate(bar, {
-         innerHTML: scrambleText({ text, ...SCRAMBLE }),
+      scrambleTo(bar, text, SCRAMBLE, {
          // Unless the next project's scramble has taken over.
          onComplete: () => isUrl && bar.textContent === text && splitBarUrl(),
       });
@@ -233,12 +237,13 @@ const setColors = (project: ProjectsEntry | null, instant = false) => {
          "--color-bg": bg,
          "--color-fg": fg,
       });
-   // Short, and as long as the slide change: every frame of it restyles the
-   // whole page (the colours are custom properties on the root).
+   // Short, shorter than the slide change: every frame of it restyles the
+   // whole page (the colours are custom properties on the root), ~10-19ms a
+   // frame on a slow phone.
    animate(document.documentElement, {
       "--color-bg": bg,
       "--color-fg": fg,
-      duration: 300,
+      duration: 200,
    });
 };
 
@@ -358,35 +363,18 @@ const setPeek = (frame: HTMLElement, p: number) => {
    peekProgress = p;
    frame.style.translate = p >= 1 ? "" : `0 ${-(1 - p) * peekDistance}px`;
 };
-// Progress from the scroll position itself, on every scroll: not an onScroll
+// Progress from the scroll position itself, on every scroll (with the
+// handoff, from the same measurements, >> PAGE SCROLL): not an onScroll
 // observer, which only reports while the section is in its range, so a jump
 // past the whole range (an anchor link, a restored position) would leave the
-// frame where it was. Returns its cleanup.
-const buildPeek = (self: Scope) => {
-   const frame = self.data.frameEl as HTMLElement;
-   const section = el.value;
-   if (!section || self.matches.reduceMotion) return;
-   // The section's top on the page (px from its top), measured with the
-   // frame's offset and again on resize, not on every scroll.
-   let sectionTop = 0;
-   const measure = () => {
-      sectionTop = section.getBoundingClientRect().top + window.scrollY;
-      measurePeek(frame);
-      peekProgress = -1;
-      update();
-   };
-   const update = () => {
-      const height = window.innerHeight;
-      const top = sectionTop - window.scrollY;
-      setPeek(frame, utils.clamp(1 - top / height, 0, 1));
-   };
-   window.addEventListener("scroll", update, { passive: true });
-   window.addEventListener("resize", measure);
-   measure();
-   return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", measure);
-   };
+// frame where it was. In place, not peeking, with reduced motion (peekOff, set
+// by the scope setup).
+let peekOff = false;
+const updatePeek = () => {
+   if (!frame.value || !measured) return;
+   if (peekOff) return setPeek(frame.value, 1);
+   const top = section.top - window.scrollY;
+   setPeek(frame.value, utils.clamp(1 - top / window.innerHeight, 0, 1));
 };
 
 // >> OVERLAY =======================
@@ -440,7 +428,11 @@ const closeOverlay = () => {
 // the URLs on screen: the active slide's overlay while it's open (from
 // desktop up), or the URL under the media (below desktop). Off screen there's
 // no active project and no open overlay, so nothing changes in the DOM.
-let urlSplitters: TextSplitter[] = [];
+// Each overlay's URL is split into characters the first time its overlay
+// opens, not all of them as the page starts (splitting is slow-ish, and the
+// page's start-up holds up the loading screen, PageLoader.vue).
+let urlEls: HTMLElement[] = [];
+let urlSplitters: (TextSplitter | undefined)[] = [];
 // The URL under the media changes with the project (>> BARS), so it's split
 // again each time its new text has scrambled in.
 let barUrlSplitter: TextSplitter | undefined;
@@ -455,13 +447,13 @@ const unsplitBarUrl = () => {
 };
 const visibleUrls = (self: Scope) => {
    if (self.matches.desktop) return barUrlSplitter ? [barUrlSplitter] : [];
-   const overlayUrl = overlayOpen ? urlSplitters[mediaIndex] : undefined;
-   return overlayUrl ? [overlayUrl] : [];
+   const url = overlayOpen ? urlEls[mediaIndex] : undefined;
+   if (!url) return [];
+   const split = (urlSplitters[mediaIndex] ??= splitText(url, { chars: true }));
+   return [split];
 };
 const scrambleUrls = (self: Scope) => {
-   urlSplitters = utils
-      .$(".ext-url")
-      .map((url) => splitText(url as HTMLElement, { chars: true }));
+   urlEls = utils.$(".ext-url") as HTMLElement[];
    return flickerText(() => visibleUrls(self));
 };
 
@@ -507,18 +499,20 @@ const scope = useAnime(el, (self) => {
    // scroll: put the slides back where they were, then watch for the next one
    utils.set(self.data.mediaEl.children, { y: `-${mediaIndex * 100}%` });
    buildScroll(self);
-   const stopPeek = buildPeek(self);
-   // headline
-   splitHeadline();
+   peekOff = !!self.matches.reduceMotion;
+   updatePeek();
+   // headline: split once it has text (setHeadline), not empty as the page
+   // starts (>> EXTERNAL LINK says why)
+   if (headline.value?.textContent?.trim()) splitHeadline();
    // external link
    if (!self.matches.reduceMotion) scrambleUrls(self);
    return () => {
       splitter?.revert();
-      urlSplitters.forEach((split) => split.revert());
+      splitter = undefined;
+      urlSplitters.forEach((split) => split?.revert());
       urlSplitters = [];
       unsplitBarUrl();
-      // Not anime's: back in place (>> PEEK), e.g. for reduced motion.
-      stopPeek?.();
+      // Not anime's: back in place (>> PEEK), for the re-run to set again.
       (self.data.frameEl as HTMLElement).style.translate = "";
       peekProgress = 1;
       // Not left to anime's revert: back to the stylesheet's colours.
@@ -565,10 +559,11 @@ let heroShown = true;
 let headlineShown = false;
 
 const hideHero = (instant = false) => {
-   // Here before the intro's done (e.g. the page's scroll position restored
-   // as it loads): the rest of it is off, and the frame is simply there,
-   // its slide ended where it's got to (>> INTRO).
-   endIntro();
+   // Here during the hero's part of the intro (scrolled, or its scroll
+   // position restored, mid-scramble): the rest of it is skipped, and the
+   // frame comes in now (>> INTRO). Here before it starts (opened on the
+   // showcase), the hero skips its part itself (Hero.vue).
+   if (intro.value === "hero") intro.value = "frame";
    heroShown = false;
    showcaseActive.value = true;
    setHeroText(false, instant);
@@ -585,7 +580,8 @@ const showHero = () => {
 // its scramble is still going or hasn't started, e.g. after a jump).
 const showHeadline = () => {
    const project = activeProject.value;
-   if (headlineShown || !project) return;
+   // Not under the loading screen: once it's gone (>> WATCH).
+   if (headlineShown || !project || intro.value === "loading") return;
    hideHero(true);
    headlineShown = true;
    scope.value?.methods.setHeadline?.(project.title);
@@ -595,20 +591,11 @@ const hideHeadline = (instant = false) => {
    clearHeadline(instant);
 };
 
-// The section's place on the page, measured on resize, not on every scroll.
-let sectionTop = 0;
-let sectionHeight = 0;
 let lastCoverage = 0;
-const measureSection = () => {
-   if (!el.value) return;
-   const rect = el.value.getBoundingClientRect();
-   sectionTop = rect.top + window.scrollY;
-   sectionHeight = rect.height;
-};
 const coverage = () => {
    const height = window.innerHeight;
-   const top = sectionTop - window.scrollY;
-   const visible = Math.min(top + sectionHeight, height) - Math.max(top, 0);
+   const top = section.top - window.scrollY;
+   const visible = Math.min(top + section.height, height) - Math.max(top, 0);
    return utils.clamp(visible / height, 0, 1);
 };
 
@@ -618,7 +605,7 @@ const coverage = () => {
 const belowFold = useBelowFold();
 onBeforeUnmount(() => (belowFold.value = false));
 const updateBelowFold = () =>
-   (belowFold.value = sectionTop - window.scrollY <= 0);
+   (belowFold.value = section.top - window.scrollY <= 0);
 
 const onHandoffScroll = () => {
    updateBelowFold();
@@ -635,27 +622,54 @@ const onHandoffScroll = () => {
    if (rising && c >= HANDOFF.in) showHeadline();
 };
 
+// >> PAGE SCROLL =======================
+// The peek and the handoff both follow the section's place on the page,
+// measured when the layout may have moved, not on every scroll (usePageScroll).
+const section = { top: 0, height: 0 };
+let measured = false;
+const measure = () => {
+   if (!el.value) return;
+   Object.assign(section, pageBox(el.value));
+   measured = true;
+   if (frame.value) measurePeek(frame.value);
+   peekProgress = -1; // set again, even at the same progress
+};
+let stopPageScroll: (() => void) | undefined;
 onMounted(() => {
-   measureSection();
+   measure();
    lastCoverage = coverage();
    // Opened (or restored) with the showcase over half the screen: the hero's
    // text starts hidden. The headline comes in with its project (>> WATCH).
    if (lastCoverage >= HANDOFF.in) hideHero(true);
    updateBelowFold();
-   window.addEventListener("scroll", onHandoffScroll, { passive: true });
-   window.addEventListener("resize", measureSection);
+   updatePeek();
+   stopPageScroll = watchPageScroll(
+      {
+         measure,
+         scroll: () => {
+            updatePeek();
+            onHandoffScroll();
+         },
+      },
+      // Already measured and set up just now.
+      { immediate: false },
+   );
 });
-onBeforeUnmount(() => {
-   window.removeEventListener("scroll", onHandoffScroll);
-   window.removeEventListener("resize", measureSection);
-});
+onBeforeUnmount(() => stopPageScroll?.());
 
 // >> INTRO =======================
-// On first load at the top, once the hero's text has scrambled in (useIntro,
-// Hero.vue), the frame slides up into its peek from just below the screen.
+// On first load, the frame slides up from just below the screen into its
+// place (useIntro):
+// - at the top (the hero), once the hero's text has scrambled in (Hero.vue),
+//   into its peek
+// - on the showcase, as soon as the loading screen has gone: the hero's text
+//   is hidden there, so its part is skipped (Hero.vue, or hideHero if it's
+//   scrolled to mid-scramble)
+// - below the showcase (under half the screen still showing it, as in the
+//   handoff), not at all: it's simply there.
 // Hidden until then (.intro-pending). On anime's y (transform), so it adds to
 // the peek's translate (>> PEEK) rather than fighting it: scrolling during
-// the slide still moves it.
+// the slide still moves it. None with reduced motion.
 const intro = useIntro();
 const INTRO = { duration: 800, ease: "out(4)" };
 let introSlide: JSAnimation | undefined;
@@ -670,18 +684,18 @@ const endIntro = () => {
 watch(intro, (step) => {
    if (step !== "frame") return;
    const frame = scope.value?.data.frameEl as HTMLElement | undefined;
-   // At the showcase or below it (its top at or above the screen's top):
-   // the frame is simply there. Checked now, not at load, as the browser can
-   // restore a reloaded page's scroll position after the intro has begun.
-   const atOrBelow = (el.value?.getBoundingClientRect().top ?? 0) <= 0;
-   if (!frame || atOrBelow) return endIntro();
+   // Checked now, not at load: the browser can restore a reloaded page's
+   // scroll position after the intro has begun.
+   const below =
+      (el.value?.getBoundingClientRect().bottom ?? 0) < window.innerHeight / 2;
+   if (!frame || below || scope.value?.matches.reduceMotion) return endIntro();
    // Its top to the screen's bottom edge, so it starts out of sight.
-   const below = Math.max(
+   const distance = Math.max(
       0,
       window.innerHeight - frame.getBoundingClientRect().top,
    );
    introSlide = animate(frame, {
-      y: { from: below, to: 0 },
+      y: { from: distance, to: 0 },
       ...INTRO,
       onComplete: endIntro,
    });
@@ -690,13 +704,25 @@ watch(intro, (step) => {
 // >> WATCH =======================
 // A project becoming active is the headline coming in (>> HERO HANDOFF); none
 // active, the headline's gone (snapped, if the hero's text hasn't already).
+// Under the loading screen (opened on the showcase), nothing changes until
+// it's gone: then the project showing comes in, colours, bars and headline.
+watch(intro, (step, previous) => {
+   if (previous === "loading" && activeProject.value)
+      onProject(activeProject.value, null);
+});
 watch(activeProject, (project, previous) => {
+   if (intro.value !== "loading") onProject(project, previous);
+});
+const onProject = (
+   project: ProjectsEntry | null,
+   previous: ProjectsEntry | null,
+) => {
    scope.value?.methods.setColors?.(project);
    scope.value?.methods.setBars?.(project);
    if (!project) return headlineShown && hideHeadline(true);
    if (!previous) return showHeadline();
    if (headlineShown) scope.value?.methods.setHeadline?.(project.title);
-});
+};
 </script>
 
 <style

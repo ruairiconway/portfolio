@@ -101,7 +101,7 @@ const stop = (el: HTMLElement, state: State) => {
 }
 
 const hoverStart = (el: HTMLElement, event: PointerEvent) => {
-   if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+   if (event.pointerType !== 'mouse' || prefersReducedMotion()) return
    const state = stateOf(el)
    if (!state.timer) {
       // Not still settling from the last hover (when the node holds stand-ins).
