@@ -1,4 +1,4 @@
-// Shared field: an image with its description. Add it to any block's fields:
+// Shared field: an image with its description. Add it to any fields list:
 //
 //   import image from '../partials/CmsImage'
 //   fields: [..., image]
@@ -9,14 +9,11 @@
 //   import { imageField } from '../partials/CmsImage'
 //   fields: [..., imageField({ label: 'Cover' })]
 //
-// and render it with <CmsImage v-bind="block.image" /> (its fields are
+// and render it with <CmsImage v-bind="project.image" /> (its fields are
 // CmsImage's props, so v-bind passes them straight through). It's resized,
 // lazy-loaded and has its dimensions, like any CMS image.
 // Type: CmsImageField from '#cms'. Mirrors app/components/partials/CmsImage.vue.
-//
-// It's also a rich text embed (the `embed` export below): editors can insert an
-// image into rich text (Insert → Image), rendered with <CmsImage>.
-import { defineEmbed, defineField } from "../../../modules/cms/define";
+import { defineField } from "../../../modules/cms/define";
 
 interface CmsImageOpts {
    name?: string;
@@ -47,12 +44,3 @@ export const imageField = (opts?: CmsImageOpts) =>
    });
 
 export default imageField();
-
-export const embed = defineEmbed({
-   label: "Image",
-   icon: "image",
-   mode: "dialog",
-   thumbnail: "image",
-   summary: "{{alt}}",
-   fields,
-});

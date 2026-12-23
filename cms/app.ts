@@ -11,15 +11,7 @@ export default defineCms({
          format: 'json',
          editor: { preview: false },
          fields: [
-            { name: 'title', label: 'Site name', widget: 'string', hint: 'Shown in the header, footer and page titles.' },
-            {
-               name: 'logo',
-               label: 'Logo',
-               widget: 'image',
-               required: false,
-               accept: 'image/svg+xml,image/png,image/webp',
-               hint: 'Replaces the site name in the header. SVG works best.',
-            },
+            { name: 'title', label: 'Site name', widget: 'string', hint: 'Shown in the footer and page titles.' },
             {
                name: 'favicon',
                label: 'Favicon',

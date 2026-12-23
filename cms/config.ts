@@ -52,7 +52,7 @@ export default defineCms({
       { name: "pages" }, // cms/pages/[...slug].ts
       { name: "projects" }, // cms/projects/[...slug].ts
       {
-         // files from cms/components/{AlertBanner,SiteHeader,SiteFooter}.ts
+         // files from cms/components/SiteFooter.ts
          name: "navigation",
          label: "Navigation",
          icon: "menu",

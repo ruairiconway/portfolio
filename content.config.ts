@@ -24,18 +24,6 @@ export default defineContentConfig({
       }),
 
       // Navigation: one file per area, grouped as a collection in the CMS.
-      alertBanner: defineCollection({
-         type: "data",
-         source: "navigation/alert-banner.json",
-         schema: cmsSchema({ collection: "navigation", file: "alert-banner" }), // cms/components/AlertBanner.ts
-      }),
-
-      headerNav: defineCollection({
-         type: "data",
-         source: "navigation/header.json",
-         schema: cmsSchema({ collection: "navigation", file: "header" }), // cms/components/SiteHeader.ts
-      }),
-
       footerNav: defineCollection({
          type: "data",
          source: "navigation/footer.json",

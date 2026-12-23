@@ -14,16 +14,6 @@ export default defineCms({
                format: 'json',
                fields: [
                   {
-                     name: 'items',
-                     label: 'Links',
-                     widget: 'list',
-                     summary: '{{label}} → {{url}}',
-                     fields: [
-                        { name: 'label', label: 'Label', widget: 'string' },
-                        { name: 'url', label: 'URL', widget: 'string', hint: 'A path like /about, or a full https:// URL.' },
-                     ],
-                  },
-                  {
                      name: 'copyright',
                      label: 'Copyright text',
                      widget: 'string',

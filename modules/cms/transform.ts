@@ -1,35 +1,21 @@
 /**
  * Build-time transforms of CMS field values, applied as Nuxt Content reads each
  * content file. For every file, this finds its CMS definition in cms/ and,
- * wherever those fields are (blocks, lists, objects, singletons):
+ * wherever those fields are (lists, objects, singletons):
  *
- * - `widget: markdown` and `widget: richtext` (unless `format: html`): parses
- *   the Markdown into an MDC tree, so the browser never needs a Markdown
- *   parser (~200 KB of gzipped JavaScript). Render it with <CmsRichText>.
  * - `widget: image`: turns the path into `{ src, width, height }`, reading the
  *   dimensions from the file in public/. <CmsImage> uses them for `width` and
  *   `height` attributes, so images never shift the layout as they load.
- *
- * A Markdown file's own body (e.g. a blog post's `body`) is left alone: Nuxt
- * Content already parses that, and it's rendered with <ContentRenderer>.
  */
 import { readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
-import { createMarkdownParser } from '@nuxtjs/mdc/runtime'
 import { imageSize } from 'image-size'
-import { isObject, isParsedMarkdown, type CmsBuild, type Obj } from './build'
-import { transformEmbeds } from './embeds'
+import { isObject, type CmsBuild, type Obj } from './build'
 
 export interface CmsImage {
    src: string
    width?: number
    height?: number
-}
-
-let parser: ReturnType<typeof createMarkdownParser> | undefined
-async function parseMarkdown(markdown: string): Promise<unknown> {
-   parser ??= createMarkdownParser()
-   return (await (await parser)(markdown)).body
 }
 
 const dimensions = new Map<string, { width?: number; height?: number }>()
@@ -85,7 +71,7 @@ async function transformFields(data: Obj, fields: Obj[], transform: Transform): 
    }
 }
 
-/** An object or list item: plain subfields, or one of several `types` (like page blocks). */
+/** An object or list item: plain subfields, or one of several `types`. */
 async function transformNested(item: Obj, field: Obj, transform: Transform): Promise<void> {
    if (Array.isArray(field.types)) {
       const typeKey = String(field.typeKey ?? 'type')
@@ -98,7 +84,7 @@ async function transformNested(item: Obj, field: Obj, transform: Transform): Pro
 
 /** Applies the transforms to one content file in place. */
 export async function transformContent(
-   { config, embeds }: Pick<CmsBuild, 'config' | 'embeds'>,
+   { config }: Pick<CmsBuild, 'config'>,
    rootDir: string,
    file: { path: string },
    content: Obj,
@@ -107,17 +93,7 @@ export async function transformContent(
    const fields = findDefinition(config, contentPath)
    if (!fields) return
 
-   // Rich text embeds (./embeds.ts), by tag: their fields are transformed too.
-   const embedFields = new Map(
-      embeds.map((embed) => [embed.id, (Array.isArray(embed.definition.fields) ? embed.definition.fields : []).filter(isObject)]),
-   )
-
    const transform: Transform = async (value, field) => {
-      if (isParsedMarkdown(field) && typeof value === 'string') {
-         const tree = await parseMarkdown(value)
-         await transformEmbeds(tree, embedFields, (data, nested) => transformFields(data, nested, transform))
-         return tree
-      }
       if (field.widget === 'image') {
          if (typeof value === 'string') return value ? toImage(value, rootDir) : undefined
          if (Array.isArray(value)) return value.filter((src) => typeof src === 'string' && src).map((src) => toImage(src, rootDir))

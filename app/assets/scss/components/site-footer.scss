@@ -9,11 +9,6 @@
    color: clr("fg");
    padding: width(0, 0, 1);
 
-   nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: $grid-gutter;
-   }
    p {
       text-transform: uppercase;
    }

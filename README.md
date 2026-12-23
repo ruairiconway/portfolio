@@ -17,47 +17,43 @@ pnpm dev          # http://localhost:3000
 pnpm generate     # writes the static site to .output/public (dist/ on Netlify)
 pnpm preview      # serves the generated site
 pnpm typecheck
-pnpm new block Quote  # scaffold a page block (see below)
 ```
 
 ## Project structure
 
-The CMS config (`cms/`) and the styles (`app/assets/scss/`) mirror `app/`. Anything a page or component needs lives at the same path in each tree. SCSS filenames are kebab-case (`CmsRichText.vue` → `cms-rich-text.scss`). Vue files are ordered `<template>`, `<script>`, `<style>`:
+The CMS config (`cms/`) and the styles (`app/assets/scss/`) mirror `app/`. Anything a page or component needs lives at the same path in each tree. SCSS filenames are kebab-case (`ProjectShowcase.vue` → `project-showcase.scss`). Vue files are ordered `<template>`, `<script>`, `<style>`:
 
 |                          | CMS fields                            | Vue                                    | Styles                                               |
 | ------------------------ | ------------------------------------- | -------------------------------------- | ---------------------------------------------------- |
 | Layout shell             | `cms/app.ts`                          | `app/app.vue`                          | `app/assets/scss/app.scss`                           |
-| Pages                    | `cms/pages/[...slug].ts`              | `app/pages/[...slug].vue`              | –                                                    |
-| Header                   | `cms/components/SiteHeader.ts`        | `app/components/SiteHeader.vue`        | `app/assets/scss/components/site-header.scss`        |
-| A page block, e.g. Quote | `cms/components/blocks/Quote.ts`      | `app/components/blocks/Quote.vue`      | `app/assets/scss/components/blocks/quote.scss`       |
-| A partial, e.g. CmsVideo | `cms/components/partials/CmsVideo.ts` | `app/components/partials/CmsVideo.vue` | `app/assets/scss/components/partials/cms-video.scss` |
+| Home page                | `cms/pages/[...slug].ts`              | `app/pages/index.vue`                  | –                                                    |
+| Footer                   | `cms/components/SiteFooter.ts`        | `app/components/SiteFooter.vue`        | `app/assets/scss/components/site-footer.scss`        |
+| A section, e.g. Hero     | –                                     | `app/components/blocks/Hero.vue`       | `app/assets/scss/components/blocks/hero.scss`        |
+| A partial, e.g. CmsImage | `cms/components/partials/CmsImage.ts` | `app/components/partials/CmsImage.vue` | `app/assets/scss/components/partials/cms-image.scss` |
 
 ```
 cms/                      # Sveltia CMS config, split to mirror app/
    config.ts               # backend, media, sidebar order   (≈ nuxt.config.ts)
    app.ts                  # Site settings + SEO singletons  (≈ app/app.vue)
-   pages/                  # one file per page that has CMS fields
-   components/             # one file per component that has CMS fields
-      blocks/               # one file per page block
-      partials/             # shared fields and rich text embeds, each with a matching component
+   pages/                  # the home page and projects collections
+   components/             # one file per component that has CMS fields (SiteFooter.ts)
+      partials/             # shared fields, each with a matching component (CmsImage.ts)
    fields/                 # shared fields used by several collections (seo.ts)
 app/
    app.vue                 # layout shell, favicon, global SEO defaults
    components/
-      AlertBanner.vue, SiteHeader.vue, SiteFooter.vue
+      SiteFooter.vue
+      blocks/               # the home page's sections, e.g. Hero.vue -> <BlockHero>
       partials/             # reusable pieces, used by name (<CmsImage>, no prefix)
-         BlockRenderer.vue   # renders a page's blocks
          CmsImage.vue        # renders any CMS image field (sizes, dimensions, lazy loading)
-         CmsRichText.vue     # renders rich text / Markdown fields, with text styles
-         CmsVideo.vue        # renders the video field (cms/components/partials/CmsVideo.ts)
-         VideoJsPlayer.client.vue  # Video.js 10 player, used by CmsVideo
-      blocks/               # page blocks, e.g. Quote.vue -> <BlockQuote>. Example.vue is a placeholder
-   composables/            # usePageSeo, useSiteSettings
+         PageLoader.vue      # the loading screen, on first load
+         PixelRipple.vue     # the pixel trail behind the page
+   composables/            # useAnime, usePageSeo, useSiteSettings, …
+   plugins/                # scrambleHover, trailPause
+   utils/                  # animation helpers (scramble, flicker, page transition, pixel ripple)
    error.vue               # 404 / error page
    pages/
-      [...slug].vue         # block-based pages from content/pages/*.md
-      blog/index.vue        # post listing
-      blog/[slug].vue       # posts from content/posts/*.md
+      index.vue             # the home page, from content/pages/index.md
    assets/scss/
       abstracts/            # variables, mixins, functions (no CSS output); auto-injected
       base/                 # :root tokens, reset
@@ -66,23 +62,20 @@ app/
       components/, pages/   # mirror app/components and app/pages
 content/
    pages/                  # URL comes from each file's `path` (e.g. path: /about)
+   projects/               # one file per project in the showcase
    navigation/             # "Navigation" collection in the CMS
-      alert-banner.json     # site-wide announcement bar (off by default)
-      header.json           # header links
-      footer.json           # footer links + copyright text
+      footer.json           # footer copyright text
    settings/               # global settings, each a CMS singleton
-      site.json             # site name, logo, favicon
+      site.json             # site name, favicon
       seo.json              # SEO defaults: title separator, description, social image, noindex
 content.config.ts         # Nuxt Content collections: sources here, schemas generated from cms/
 modules/
    cms/                    # builds public/admin/config.yml and the #cms types from cms/
-      define.ts             # defineCms, defineBlock, defineField, defineEmbed: typed helpers for cms/ files
-      embeds.ts             # rich text embeds: the Sveltia editor components and how they render
-   prerender-content.ts    # prerenders every page and post, linked or not
+      define.ts             # defineCms, defineField: typed helpers for cms/ files
+   prerender-content.ts    # prerenders every page, linked or not
 public/
    admin/index.html        # Sveltia CMS app
    admin/config.yml        # GENERATED from cms/ (git-ignored), don't edit
-   admin/editor-components.js  # GENERATED rich text embeds for Sveltia (git-ignored)
    images/uploads/         # media uploaded through the CMS
 netlify.toml              # Netlify build settings
 ```
@@ -94,30 +87,36 @@ netlify.toml              # Netlify build settings
 Each file in `cms/` is TypeScript and default-exports its part of the config through a typed helper from `modules/cms/define.ts`:
 
 ```ts
-// cms/components/blocks/Quote.ts
-import { defineBlock } from "../../../modules/cms/define";
+// cms/components/SiteFooter.ts
+import { defineCms } from "../../modules/cms/define";
 
-export default defineBlock({
-   label: "Quote",
-   fields: [
-      { name: "text", label: "Quote", widget: "text" },
-      { name: "author", label: "Author", widget: "string", required: false },
+export default defineCms({
+   collections: [
+      {
+         name: "navigation",
+         files: [
+            {
+               name: "footer",
+               label: "Footer",
+               file: "content/navigation/footer.json",
+               format: "json",
+               fields: [{ name: "copyright", label: "Copyright text", widget: "string", required: false }],
+            },
+         ],
+      },
    ],
 });
 ```
 
 | Helper          | Used in                                                       | Defines                       |
 | --------------- | ------------------------------------------------------------- | ----------------------------- |
-| `defineCms()`   | `config.ts`, `app.ts`, `pages/…`, `components/SiteHeader.ts`… | a piece of the Sveltia config |
-| `defineBlock()` | `components/blocks/<Name>.ts`                                 | a page block                  |
+| `defineCms()`   | `config.ts`, `app.ts`, `pages/…`, `components/SiteFooter.ts`  | a piece of the Sveltia config |
 | `defineField()` | `fields/<name>.ts`, `components/partials/<Name>.ts`           | a shared field                |
-| `blocks`        | a list field's `types`                                        | every page block              |
 
-- **Checked as you type:** options are checked against Sveltia's own types, from `@sveltia/cms`. A misspelt option, an unknown widget or a wrong value type is underlined in your editor and fails `pnpm typecheck`, at any depth: fields inside objects, lists and blocks too. Only Sveltia's built-in widgets are allowed.
-- **Merging:** the files that aren't blocks or shared fields are merged together, starting with `config.ts`. Lists of named items (collections, singletons, files, fields) are merged by `name`. That's how three component files add Alert banner, Header and Footer to the one Navigation collection.
+- **Checked as you type:** options are checked against Sveltia's own types, from `@sveltia/cms`. A misspelt option, an unknown widget or a wrong value type is underlined in your editor and fails `pnpm typecheck`, at any depth: fields inside objects and lists too. Only Sveltia's built-in widgets are allowed.
+- **Merging:** the files that aren't shared fields are merged together, starting with `config.ts`. Lists of named items (collections, singletons, files, fields) are merged by `name`, so several files can add to one collection, the way `SiteFooter.ts` adds the Footer to the Navigation collection.
 - **Sidebar order:** `config.ts` lists the collections and singletons by name only. Each one's fields come from its own file.
-- **Blocks:** each file in `cms/components/blocks/` defines one block. Its name comes from the filename (`PullQuote.ts` → `pull-quote`). Every block fills any list with `types: blocks`.
-- **Shared fields:** each file in `cms/fields/` defines a field used in several places. Import it and put it in a fields list, e.g. `import seo from '../fields/seo'` then `fields: [..., seo]`. Files in `cms/components/partials/` are shared fields too, each with a matching component in `app/components/partials/` to render it (`CmsVideo.ts` → `<CmsVideo>`). Their generated types are named after the file (`SeoField`, `CmsVideoField`).
+- **Shared fields:** each file in `cms/fields/` defines a field used in several places. Import it and put it in a fields list, e.g. `import seo from '../fields/seo'` then `fields: [..., seo]`. Files in `cms/components/partials/` are shared fields too, each with a matching component in `app/components/partials/` to render it (`CmsImage.ts` → `<CmsImage>`). Their generated types are named after the file (`SeoField`, `CmsImageField`).
 - **Plain data only:** each file must export plain data (no functions), because the result is written out as YAML for Sveltia.
 - **Broken configs fail the build:** if a collection or singleton listed in `config.ts` has no file defining it, or a file can't be loaded, the build fails with the file's name. A broken CMS config never gets deployed.
 
@@ -129,14 +128,14 @@ Each page has a **URL path** field in the CMS, e.g. `/about`, `/services/design`
 - The CMS rejects paths that aren't lowercase letters, numbers and hyphens starting with `/`, and paths already used by another page.
 - Changing a page's path doesn't redirect the old URL. Update any links to it, such as in Navigation. The build fails if a link points to a page that no longer exists.
 
-### Page and post SEO
+### Page and project SEO
 
-Pages and blog posts have a collapsible **SEO** section in the CMS. It's defined once, in `cms/fields/seo.ts`, and saved under `seo:` in each entry's frontmatter. It has:
+Pages and projects have a collapsible **SEO** section in the CMS. It's defined once, in `cms/fields/seo.ts`, and saved under `seo:` in each entry's frontmatter. It has:
 
-- **Meta title:** replaces the entry's title in search results and link previews, but not on the page itself. The site name is still added after it.
+- **Meta title:** replaces the entry's title in search results and link previews, but not on the page itself. The site name is still added before it.
 - **The global SEO fields:** title separator, meta description, social image, X/Twitter handle and "Hide from search engines".
 
-Any field left blank uses the global value from the SEO singleton. For posts, the post's own Description is used before the global one.
+Any field left blank uses the global value from the SEO singleton.
 
 "Hide from search engines" hides just that entry. If the global setting is on, every page stays hidden whatever the entry says.
 
@@ -152,37 +151,35 @@ Fields are defined once, in `cms/`. Everything else that describes them is gener
 | `#cms` types (`.nuxt/types/cms.d.ts`) | all of `cms/`                        | component props and helpers              |
 | Nuxt Content schemas                  | `cmsSchema()` in `content.config.ts` | `queryCollection()` results and defaults |
 
-**`#cms` types**, imported with `import type { QuoteBlock } from '#cms'`:
+**`#cms` types**, imported with `import type { ProjectsEntry } from '#cms'`:
 
-| Type                     | For                                                                        | Example                                                        |
-| ------------------------ | -------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `<Name>Block`            | each file in `cms/components/blocks/`, with `type` set to the block's name | `QuoteBlock`                                                   |
-| `Block`                  | any block (a union of all of them)                                         |                                                                |
-| `<Name>Field`            | each shared field in `cms/fields/` and `cms/components/partials/`          | `SeoField`, `CmsImageField`, `CmsVideoField`, `CmsButtonField` |
-| `CmsImage`               | every `image` field: `{ src, width, height }`                              |                                                                |
-| `<Name>Entry`            | one entry of a folder collection                                           | `PagesEntry`, `PostsEntry`                                     |
-| `<Collection><File>File` | each file in a files collection                                            | `NavigationHeaderFile`                                         |
-| `<Name>Singleton`        | each singleton                                                             | `SiteSingleton`, `SeoSingleton`                                |
+| Type                     | For                                                               | Example                         |
+| ------------------------ | ----------------------------------------------------------------- | ------------------------------- |
+| `<Name>Field`            | each shared field in `cms/fields/` and `cms/components/partials/` | `SeoField`, `CmsImageField`     |
+| `CmsImage`               | every `image` field: `{ src, width, height }`                     |                                 |
+| `<Name>Entry`            | one entry of a folder collection                                  | `PagesEntry`, `ProjectsEntry`   |
+| `<Collection><File>File` | each file in a files collection                                   | `NavigationFooterFile`          |
+| `<Name>Singleton`        | each singleton                                                    | `SiteSingleton`, `SeoSingleton` |
 
 ```ts
-import type { QuoteBlock } from "#cms";
+import type { ProjectsEntry } from "#cms";
 
-defineProps<{ block: QuoteBlock }>();
+defineProps<{ project: ProjectsEntry }>();
 ```
 
 **Content schemas.** In `content.config.ts`, each collection sets its `source`, which says where the files are and how they're routed. Its schema comes from the CMS:
 
 ```ts
-schema: cmsSchema({ collection: "posts" }, { omit: ["body"] });
-schema: cmsSchema({ collection: "navigation", file: "header" });
+schema: cmsSchema({ collection: "projects" }, { omit: ["path"] });
+schema: cmsSchema({ collection: "navigation", file: "footer" });
 schema: cmsSchema({ singleton: "site" });
 ```
 
-On `type: 'page'` collections, `omit` drops fields Nuxt Content provides itself: `path` (the page URL) and `body` (the Markdown body). The result is that `queryCollection()` data is typed from the same fields the CMS edits, so `page.blocks` is a union of the real block shapes.
+On `type: 'page'` collections, `omit` drops fields Nuxt Content provides itself: `path` (the page URL) and `body` (the Markdown body). The result is that `queryCollection()` data is typed from the same fields the CMS edits.
 
 **Field types**
 
-- Each field gets the type of the value Sveltia saves, with two exceptions, both transformed at build time (see Performance). A `markdown` or `richtext` field becomes an `MDCRoot` tree, rendered with `<CmsRichText :body="…">`. An `image` field becomes a `CmsImage` (`{ src, width, height }`), rendered with `<CmsImage>`. For example, `select` becomes a union of its options, an image with `multiple: true` becomes `string[]`, and a list becomes an array of its fields.
+- Each field gets the type of the value Sveltia saves, except `image`, which is transformed at build time (see Images) into a `CmsImage` (`{ src, width, height }`), rendered with `<CmsImage>`. For example, `select` becomes a union of its options, an image with `multiple: true` becomes `string[]`, and a list becomes an array of its fields.
 - Optional fields are those with `required: false` or a `default`, plus booleans.
 - In content schemas, a top-level field's `default` is filled in when a file leaves it out, and top-level lists default to `[]`.
 - Labels and hints become doc comments.
@@ -193,36 +190,12 @@ On `type: 'page'` collections, `omit` drops fields Nuxt Content provides itself:
 - While `pnpm dev` is running, saving a change in `cms/` restarts the dev server to pick it up. A file with an error is reported in the terminal instead, and the server keeps running.
 - If you rename or remove a field, `pnpm typecheck` flags every component still using the old name.
 
-### Scaffolding: `pnpm new block`
-
-`pnpm new block Quote` creates a block's three files at mirrored paths:
-
-- `cms/components/blocks/Quote.ts`: its CMS fields, starting with a `heading` field
-- `app/components/blocks/Quote.vue`: the component, typed with `QuoteBlock` from `#cms`, with its styles linked
-- `app/assets/scss/components/blocks/quote.scss`: its styles
-
-Add `--dry-run` to list the files without writing them. Existing files are never overwritten. While `pnpm dev` is running it restarts automatically and picks up the new block. Otherwise the block is picked up on the next `pnpm dev` or `pnpm typecheck`.
-
-### Adding a page block
-
-`pnpm new block <Name>` does this for you. By hand, it's three files with the same name:
-
-1. `cms/components/blocks/Quote.ts`: the block's CMS `label` and `fields`, with `export default defineBlock({ … })`.
-2. `app/components/blocks/Quote.vue`: takes a `block` prop typed with the generated `QuoteBlock` (`import type { QuoteBlock } from '#cms'`), and loads its styles with `<style lang="scss" scoped src="../../assets/scss/components/blocks/quote.scss">`.
-3. `app/assets/scss/components/blocks/quote.scss`: its styles.
-
-`Example` is an empty placeholder block: Sveltia won't load a list with no block types, so keep it until you've added a real block, then delete its three files.
-
-The block then appears in the CMS block picker, under each page's **Page content** list, and `<BlockRenderer>` renders it on any page that uses it. Nothing needs registering. A page's blocks are saved as `blocks` in its frontmatter.
-
-**Anchor IDs.** Every block automatically gets an optional **Anchor ID** field (`cms/fields/anchorId.ts`, typed `anchorId?: string`). `<BlockRenderer>` sets it as the `id` of the block's root element, so `/about#team` scrolls to that block, and a button's **Anchor** can point at it. Give each block a single root element (like the `<section>` that `pnpm new block` creates) so the `id` has somewhere to go. To add other fields to every block, list their files in `BLOCK_FIELDS` in `modules/cms/build.ts`.
-
 ### Adding a content type
 
 1. Add a `cms/` file at the path that mirrors its Vue page, e.g. `cms/pages/events/[slug].ts`, exporting `defineCms({ collections: [...] })`. Add its `name` to the list in `cms/config.ts` to place it in the sidebar.
 2. Add a collection in `content.config.ts` with its `source` and `schema: cmsSchema({ collection: 'events' })`.
 3. Add the page under `app/pages/`. Call `usePageSeo({ title, description, image })` for its meta tags. Anything you leave out falls back to the SEO singleton. To give editors per-entry SEO overrides, import `cms/fields/seo.ts` and add it to its CMS fields and pass `entry.seo` as `overrides`.
-4. Add its content folder to `SOURCES` in `modules/prerender-content.ts` so every entry is prerendered, even ones nothing links to. Pages and posts are already covered.
+4. Add its content folder to `SOURCES` in `modules/prerender-content.ts` so every entry is prerendered, even ones nothing links to. Pages are already covered.
 
 ### Styling (SCSS)
 
@@ -254,7 +227,6 @@ The block then appears in the CMS block picker, under each page's **Page content
 - **Works with any property:** it returns a `calc()`, so it works for `width`, margins, `max-width`, `translate` and so on.
 - **Follows the breakpoint:** it reads `--grid-*` custom properties that switch from 4 to 8 columns at `$grid-breakpoint`. For a different span at each size, use it in `@include mq(...)`.
 - **Sized from the viewport (`100svw`):** use it on elements laid out on the page grid, not inside narrower containers. On systems with always-visible scrollbars (e.g. Windows), `100svw` includes the scrollbar, so spans run a few pixels wider than the visible grid.
-- **DevGrid:** press `|` in `pnpm dev` to show the column overlay (`partials/DevGrid.vue`). It reads the same settings.
 
 ### Smooth scrolling (Lenis)
 
@@ -300,7 +272,7 @@ const scope = useAnime(root, (scope) => {
 - **Page transitions:** pages fade between each other using anime.js. The old page fades out, then the new one fades in while rising slightly. With reduced motion, pages swap instantly. It's defined in `app/utils/pageTransition.ts` and applied with `<NuxtPage :transition="pageTransition">` in `app.vue`. To use a different transition on one page, set `definePageMeta({ pageTransition: … })` in that page. Elements outside the page can join in with a `data-page-transition` attribute: they fade out and back in with it. The footer has one, which also hides it jumping up while one page leaves and the next enters.
 - **Scroll-linked animation:** anime.js's `onScroll()` should work alongside Lenis, because Lenis moves the page's normal scroll position rather than faking it.
 
-### Images and video
+### Images
 
 **Uploads are processed in the browser.** `media_libraries` in `cms/config.ts` makes Sveltia process every upload before it's committed:
 
@@ -309,7 +281,7 @@ const scope = useAnime(root, (scope) => {
 - Uploads over 20 MB are rejected.
 - Files get unique names (`photo-a1b2c3.webp`), so replacing an image never reuses a cached URL.
 
-**Images are resized when they're served.** For an image in a block, use the shared field `cms/components/partials/CmsImage.ts`. It holds the image and its description, and its field names match `<CmsImage>`'s props, so `v-bind` passes them straight through:
+**Images are resized when they're served.** For an image field, use the shared field `cms/components/partials/CmsImage.ts`. It holds the image and its description, and its field names match `<CmsImage>`'s props, so `v-bind` passes them straight through:
 
 ```ts
 import image from '../partials/CmsImage'
@@ -317,111 +289,17 @@ fields: [..., image] // saved as image: { image, alt }
 ```
 
 ```vue
-<CmsImage v-bind="block.image" sizes="phone:100vw tablet:400px" priority />
+<CmsImage v-bind="project.image" sizes="phone:100vw tablet:400px" priority />
 ```
 
-A plain `widget: 'image'` field works too (like a post's cover): `<CmsImage :image="post.image" :alt="post.imageAlt" />`.
+A plain `widget: 'image'` field works too: `<CmsImage :image="entry.image" :alt="entry.imageAlt" />`.
 
 - **Resizing:** [`@nuxt/image`](https://image.nuxt.com) offers each image in the widths `sizes` asks for, as WebP. On Netlify that's [Netlify Image CDN](https://docs.netlify.com/image-cdn/overview/), which resizes when an image is requested, so build time doesn't grow with the number of images. Locally, `pnpm dev` uses IPX and `pnpm generate` writes the variants into the output.
 - **`sizes`:** the rendered width from each breakpoint up. Always prefix each size with a breakpoint (`phone:100vw`, not `100vw`), or `@nuxt/image` adds useless 1 px variants. The layout is at most about 704 px wide.
 - **No layout shift:** image dimensions are read from the files at build time (`modules/cms/transform.ts`), so every image gets real `width` and `height` attributes and nothing moves as it loads.
-- **`priority`:** use it for the main image at the top of the page, like a hero image or a post's cover. It loads eagerly at high priority. Everything else lazy-loads.
-- **Alt text:** every image has a description field: `alt` in the shared field, `imageAlt` on posts. An empty description, or none, marks an image as decorative (`alt=""`).
+- **`priority`:** use it for the main image at the top of the page, like a hero image. It loads eagerly at high priority. Everything else lazy-loads.
+- **Alt text:** every image in the shared field has a description field, `alt`. An empty description, or none, marks an image as decorative (`alt=""`).
 - **SVGs** are used as-is.
-
-**Video** is uploaded to the CMS, or linked from YouTube, Vimeo or Mux. `cms/components/partials/CmsVideo.ts` is a shared field that takes:
-
-- the video: upload an MP4 or WebM, or choose **Enter URL** and paste a YouTube, Vimeo or Mux (`stream.mux.com/….m3u8`) link
-- a title for screen readers
-- an optional poster image
-- a shape (16:9, 4:3, 1:1 or 9:16)
-- a caption
-
-To add it to a block, import it and add it to the block's fields (`import video from '../partials/CmsVideo'`, then `fields: [..., video]`), then render it:
-
-```vue
-<CmsVideo v-if="block.video?.url" :video="block.video" />
-```
-
-- **Player:** everything plays in [Video.js 10](https://videojs.org) (`<VideoJsPlayer>`, neutral skin), so controls look the same whatever the source. `app/utils/videoSource.ts` works out the kind of source; anything else renders nothing.
-- **Uploads** are committed to git, into `public/videos/uploads/`, like images. Every upload stays in the repo's history for good, and a file plays at one quality for everyone, so keep uploads short and compressed (the field allows up to 50 MB; GitHub refuses files over 100 MB). Use Mux, YouTube or Vimeo for anything long.
-- **Links:**
-   - **Vimeo:** any video link works, including channel, showcase, album and group links and unlisted videos. They're rewritten to the video's own link, since Video.js only accepts that.
-   - **YouTube:** videos play in privacy-enhanced mode (`youtube-nocookie.com`).
-   - **Embed restrictions:** if a video's owner limits where it can be embedded, YouTube or Vimeo refuses to play it on your domain. Check the video's embed settings.
-- **Loading:**
-   - **Scripts:** the player is a separate chunk that only loads on pages with a video, and the code for each kind of source (Vimeo's SDK, YouTube's embed, Mux's streaming engine) is its own chunk, downloaded only when a video needs it.
-   - **With a poster** (the poster image, or YouTube's thumbnail), nothing is fetched until someone presses play.
-   - **Without one,** the video's first frame or Vimeo's thumbnail loads straight away.
-- **Styling:** restyle the controls in `app/assets/scss/components/partials/video-js-player.scss` (see [Customize skins](https://videojs.org/docs/framework/html/guides/customize-skins)). The custom element tags are listed in `videoJsElements` in `nuxt.config.ts`.
-- **More sources:** Video.js supports more (Wistia, Cloudflare Stream, HLS, DASH, Twitch…). To add one, install its package (e.g. `@videojs/wistia-video`), add it to the media list in `VideoJsPlayer.client.vue` and to `PLAYER_SOURCES` in `app/utils/videoSource.ts`.
-
-### Rich text
-
-`cms/components/partials/CmsRichText.ts` is a shared rich text field: Sveltia's editor with headings, bold, italic, links, lists, quotes, tables and dividers. Add it to a block and render it:
-
-```ts
-import richText from "../partials/CmsRichText";
-
-fields: [richText]; // saved as `body`
-```
-
-```vue
-<CmsRichText :body="block.body" />
-```
-
-- **Parsed at build time:** it's saved as Markdown and parsed when the site is built, so no Markdown parser is sent to the browser. Keep `format: 'markdown'`. With `'html'`, it would be saved as an HTML string and not parsed.
-- **Styles:** `<CmsRichText>` styles the formatted text (spacing, headings, links, lists, quotes, code, tables) in `app/assets/scss/components/partials/cms-rich-text.scss`. It renders nothing when the field is empty. Set `tag` to change the wrapping element (a `div` by default).
-- **Images and videos:** editors insert them with **Insert → Image** or **Insert → Video**. These are embeds, rendered with `<CmsImage>` and `<CmsVideo>` (see below). Sveltia's own image component is turned off, because it would skip the resizing and fixed dimensions.
-- **Several in one block:** give each its own name, e.g. `{ ...richText, name: 'intro', label: 'Intro' }`.
-- **Other fields:** `<CmsRichText>` renders any `markdown` or `richtext` field, not just this one.
-
-**Embeds: partials inside rich text.** Any partial can be inserted into rich text. `CmsImage`, `CmsVideo` and `CmsButton` are set up this way. To add another, e.g. a `CmsQuote` partial:
-
-1. Make the partial, `app/components/partials/CmsQuote.vue`, with the props it needs (e.g. `text` and `author`).
-2. In `cms/components/partials/CmsQuote.ts`, export an embed whose field names match those props:
-
-    ```ts
-    import { defineEmbed } from "../../../modules/cms/define";
-
-    export const embed = defineEmbed({
-       label: "Quote",
-       icon: "format_quote",
-       mode: "dialog", // a compact placeholder in the text; click to edit
-       summary: "{{text}}",
-       fields: [
-          { name: "text", label: "Quote", widget: "text" },
-          { name: "author", label: "Author", widget: "string", required: false },
-       ],
-    });
-    ```
-
-It then appears under **Insert** in every rich text field whose `editor_components` includes `embeds`, as `CmsRichText.ts` does. `<CmsRichText>` renders it with `<CmsQuote>`, which is loaded only on pages that use it.
-
-How it works (`modules/cms/embeds.ts`):
-
-- **Admin:** the build generates `public/admin/editor-components.js`, which registers each embed with Sveltia. `public/admin/index.html` loads it.
-- **Saving:** an embed is saved in the Markdown as an MDC component, e.g. `::cms-image{image="/images/uploads/photo.webp" alt="A photo"}`, closed by `::` on the next line. Values are HTML-escaped. Objects (like the video) are saved as JSON.
-- **Building:** when the site is built, each embed's values become the partial's props, typed by its fields. Image fields become `CmsImage` objects with their dimensions, the same as image fields elsewhere. Text fields left empty become `''`.
-- **Missing partial:** an embed without a matching `.vue` partial fails the build.
-- **Field and embed together:** a partial's `cms/` file can export both a field (default export) and an `embed`, like `CmsImage.ts` and `CmsVideo.ts`, or only one of them. Define the fields once and use them for both, as `CmsImage.ts` does.
-
-### Buttons
-
-`cms/components/partials/CmsButton.ts` is a button, as a field and as a rich text embed (**Insert → Button**). Editors set:
-
-- **Button text.**
-- **Link:** choose **Site page**, then pick a page from Pages and optionally add an anchor: a block's Anchor ID (`pricing` for `#pricing`) or a rich text heading. With an anchor and no page, it jumps to that section of the current page. Or choose **External URL**: `https://…`, `mailto:` or `tel:`.
-- **Open in a new tab:** adds `target="_blank"` and `rel="noopener noreferrer"`, and tells screen readers it opens a new tab.
-
-```ts
-import button from '../partials/CmsButton'
-fields: [..., button]
-```
-
-```vue
-<CmsButton v-bind="block.button" />
-```
 
 ### Fonts
 
@@ -458,15 +336,14 @@ The template is set up so the static site ships little JavaScript and the dev se
 
 **Static site**
 
-- **Markdown is parsed at build time.** `modules/cms/transform.ts` parses every `markdown` and `richtext` field defined in `cms/` (in blocks, lists, objects or singletons) when Nuxt Content reads the file. Components render the result with `<CmsRichText :body="…">`, so no Markdown parser ships to the browser. That's about 200 KB of gzipped JavaScript. Don't use `<MDC :value="…">` in components: it parses at runtime and brings the parser back.
 - **Pages load prerendered data.** Every page is prerendered with its data in a `_payload.json`. Client-side navigation fetches only that file (1–5 KB), never Nuxt Content's in-browser SQLite database.
 - **Caching:** hashed assets in `/_nuxt/` are served with a one-year immutable cache header (`netlify.toml`).
-- **Images:** see [Images and video](#images-and-video).
+- **Images:** see [Images](#images).
 
 **Dev**
 
 - **Pre-bundled dependencies:** client dependencies that Vite would only discover on the first page load (currently `animejs`) are pre-bundled in `vite.optimizeDeps.include` in `nuxt.config.ts`. Otherwise the first visit after a cold start re-bundles and fully reloads the page. If the terminal ever shows "Vite discovered new dependencies at runtime", add the listed package there.
-- **Stale content cache:** Nuxt Content caches parsed files in `.data/`. If content ever looks out of date after changing the build (for example, Markdown showing up unparsed), stop the dev server and delete `.data/`.
+- **Stale content cache:** Nuxt Content caches parsed files in `.data/`. If content ever looks out of date after changing the build, stop the dev server and delete `.data/`.
 
 ## Using the CMS
 

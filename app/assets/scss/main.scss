@@ -2,10 +2,10 @@
 //
 // Everything else mirrors app/: a Vue file's styles live at the same path
 // under assets/scss/ and are loaded with <style lang="scss" src="...">.
-// SCSS filenames are kebab-case (CmsRichText.vue -> cms-rich-text.scss).
-//   app/app.vue                   -> assets/scss/app.scss (in nuxt.config `css`)
-//   app/components/SiteHeader.vue -> assets/scss/components/site-header.scss
-//   app/components/blocks/Quote.vue -> assets/scss/components/blocks/quote.scss
+// SCSS filenames are kebab-case (ProjectShowcase.vue -> project-showcase.scss).
+//   app/app.vue                     -> assets/scss/app.scss (in nuxt.config `css`)
+//   app/components/SiteFooter.vue   -> assets/scss/components/site-footer.scss
+//   app/components/blocks/Hero.vue  -> assets/scss/components/blocks/hero.scss
 
 @use 'base/fonts';
 @use 'base/root';

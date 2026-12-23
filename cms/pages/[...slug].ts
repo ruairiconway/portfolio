@@ -1,5 +1,5 @@
-// Mirrors app/pages/[...slug].vue: block-based pages.
-import { blocks, defineCms } from "../../modules/cms/define";
+// Mirrors app/pages/index.vue.
+import { defineCms } from "../../modules/cms/define";
 import seo from "../fields/seo";
 
 export default defineCms({

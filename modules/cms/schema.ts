@@ -9,18 +9,18 @@
  *
  * Mapping, per field:
  * - The value type follows the widget, the same as the #cms types (./types.ts).
- *   `markdown` and `image` fields are transformed at build time (./transform.ts),
- *   into a parsed tree and `{ src, width, height }` respectively.
+ *   `image` fields are transformed at build time (./transform.ts) into
+ *   `{ src, width, height }`.
  * - On top-level fields, a `default` becomes the schema default and lists
  *   default to []. Nuxt Content fills those in when a file leaves them out.
  *   Nested fields with a default are optional instead, since nothing fills them.
  * - Fields with `required: false`, booleans and hidden fields are optional.
- * - Lists with `types` (like page blocks) become a union keyed on `type`.
+ * - Lists with `types` become a union keyed on `type`.
  */
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
-import { buildCms, isObject, isParsedMarkdown, type Obj } from './build'
+import { buildCms, isObject, type Obj } from './build'
 
 type Target = { collection: string; file?: string } | { singleton: string }
 
@@ -100,11 +100,6 @@ function valueSchema(field: Obj): z.ZodType {
          if (field.fields) return z.array(objectSchema(field.fields))
          if (isObject(field.field)) return z.array(valueSchema(field.field))
          return z.array(z.string())
-      case 'markdown':
-      case 'richtext':
-         // Parsed at build time (./transform.ts) into an MDC tree, unless it's HTML.
-         if (!isParsedMarkdown(field)) return z.string()
-         return z.looseObject({ type: z.literal('root'), children: z.array(z.any()) })
       default:
          return z.string()
    }

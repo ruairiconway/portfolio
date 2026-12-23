@@ -69,8 +69,8 @@ $breakpoints: (
    max: 1800px,
 );
 
-// Layout grid. Used by width() (abstracts/_functions.scss), the --grid-*
-// custom properties (base/_root.scss) and the dev overlay (partials/DevGrid).
+// Layout grid. Used by width() (abstracts/_functions.scss) and the --grid-*
+// custom properties (base/_root.scss).
 $grid-columns: 8; // columns from $grid-breakpoint up (the default)
 $grid-columns-mobile: 4; // columns below $grid-breakpoint (mq($grid-breakpoint))
 $grid-breakpoint: tablet;

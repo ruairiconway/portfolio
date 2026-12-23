@@ -17,7 +17,7 @@ export default defineField({
          label: 'Meta title',
          widget: 'string',
          required: false,
-         hint: 'Replaces the title in search results and link previews. The site name is still added after it.',
+         hint: 'Replaces the title in search results and link previews. The site name is still added before it.',
       },
       { name: 'titleSeparator', label: 'Title separator', widget: 'string', required: false },
       {

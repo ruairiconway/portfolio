@@ -1,7 +1,6 @@
-// Mirrors app/pages/[...slug].vue: block-based pages.
-import { blocks, defineCms, defineField } from "../../../modules/cms/define";
+// Projects, shown by app/components/blocks/ProjectShowcase.vue.
+import { defineCms } from "../../../modules/cms/define";
 import { imageField } from "../../components/partials/CmsImage";
-import { videoField } from "../../components/partials/CmsVideo";
 import seo from "../../fields/seo";
 
 export default defineCms({
@@ -68,7 +67,6 @@ export default defineCms({
                      label: "Mobile",
                      required: true,
                   }),
-                  videoField(),
                   {
                      name: "desc",
                      label: "Description",
@@ -100,17 +98,6 @@ export default defineCms({
                   },
                ],
             },
-            // {
-            //    name: "blocks",
-            //    label: "Page content",
-            //    label_singular: "Block",
-            //    widget: "list",
-            //    // Always open: the list and every block in it start expanded.
-            //    minimize_collapsed: false,
-            //    collapsed: false,
-            //    // Every block in cms/components/blocks/, filled in at build time.
-            //    types: blocks,
-            // },
             seo, // cms/fields/seo.ts
          ],
       },

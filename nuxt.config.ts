@@ -1,10 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 
-// Video.js custom elements used in app/components/partials/VideoJsPlayer.client.vue.
-// Vue leaves these tags to the browser instead of looking for
-// components with those names. List only the exact tags used.
-const videoJsElements = new Set(['video-player', 'video-neutral-skin', 'site-lazy-video'])
-
 export default defineNuxtConfig({
    compatibilityDate: '2026-11-01',
    devtools: { enabled: true },
@@ -14,12 +9,6 @@ export default defineNuxtConfig({
    // (detected automatically), IPX locally.
    // @nuxt/icon registers <Icon name="gg:external" /> (see icon below).
    modules: ['@nuxt/content', 'lenis/nuxt', '@nuxt/image', '@nuxt/fonts', '@nuxt/icon'],
-
-   vue: {
-      compilerOptions: {
-         isCustomElement: (tag) => videoJsElements.has(tag),
-      },
-   },
 
    image: {
       quality: 80,
@@ -68,11 +57,10 @@ export default defineNuxtConfig({
    // <style src> without losing SSR inlining).
    css: ['lenis/dist/lenis.css', '~/assets/scss/main.scss', '~/assets/scss/app.scss'],
 
-   // Page blocks are registered globally so <BlockRenderer> can resolve them by
-   // name: app/components/blocks/Quote.vue -> <BlockQuote>. Partials keep their
-   // own names: app/components/partials/CmsImage.vue -> <CmsImage>.
+   // Page sections get a Block prefix: app/components/blocks/Hero.vue -> <BlockHero>.
+   // Partials keep their own names: app/components/partials/CmsImage.vue -> <CmsImage>.
    components: [
-      { path: '~/components/blocks', prefix: 'Block', global: true },
+      { path: '~/components/blocks', prefix: 'Block' },
       { path: '~/components/partials', pathPrefix: false },
       '~/components',
    ],
