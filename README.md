@@ -382,5 +382,6 @@ Each CMS save is a commit to `main`, and each commit triggers a Netlify build. B
 
 - pnpm is the only supported package manager. A `preinstall` check makes `npm install` and `yarn` fail with a message, so a second lockfile never gets created.
 - `pnpm-workspace.yaml` allows build scripts for `esbuild` and `@parcel/watcher`. pnpm blocks dependency build scripts by default.
+- `@nuxtjs/mdc` is a direct dependency even though no code imports it. Nuxt Content loads it as a module, and that module adds `@nuxtjs/mdc > …` entries to `vite.optimizeDeps.include`. Those only resolve when pnpm installs it at the top level. Without it, `pnpm dev` warns `NUXT_B7002`.
 - TypeScript is pinned to 5.x because `vue-tsc` doesn't support TypeScript 7 yet.
 - `public/admin/index.html` loads the latest Sveltia CMS from unpkg, which is what the Sveltia docs recommend. To pin a version, use `@sveltia/cms@<version>`.
