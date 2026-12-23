@@ -1,7 +1,7 @@
 {
-   "titleSeparator": "·",
-   "description": "A static site built with Nuxt and Sveltia CMS.",
-   "image": "",
-   "twitterHandle": "",
-   "noindex": false
+  "titleSeparator": "//",
+  "description": "Freelance Web Design & Development.\nKinsale, Co.Cork, Ireland.",
+  "image": "",
+  "twitterHandle": "",
+  "noindex": false
 }

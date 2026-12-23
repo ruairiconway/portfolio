@@ -10,6 +10,10 @@ body {
    margin: 0;
    background: clr(bg);
    color: clr(fg);
+   ::selection {
+      color: clr("bg");
+      background-color: clr("fg");
+   }
 }
 
 a {

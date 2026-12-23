@@ -207,8 +207,9 @@ export function createPixelRipple(canvas: HTMLCanvasElement): PixelRippleRendere
    gl.uniform1f(uniform('uMinLife'), LOOK.minLife)
    gl.uniform1f(uniform('uLife'), LOOK.life)
 
-   // The squares take the canvas's CSS colour, read once: the trail is paused
-   // whenever it could differ (a showcase project's colours cover it; see
+   // The squares take the canvas's CSS colour, read once: nothing is drawn
+   // whenever it could differ (a showcase project's colours cover it; the
+   // pointer trail stops over the showcase, and the touch lines pause; see
    // PixelRipple.vue).
    gl.uniform3fv(uniform('uColor'), toRGB(getComputedStyle(canvas).color))
 

@@ -3,26 +3,33 @@
 
 .contact {
    min-height: 100svh;
-   padding: width(0, 0, 1);
+   padding: 3.375rem width(0, 0, 1);
    padding-left: width(4, 4, 1);
    position: relative;
    // z-index: 1;
-   // pointer-events: none;
+   pointer-events: none;
    display: flex;
    flex-direction: column;
    justify-content: center;
    row-gap: 2rem;
 
-   h2.headline {
-      text-transform: uppercase;
+   div.headline-wrapper {
+      pointer-events: all;
+      max-width: 40rem;
+      h2.headline {
+         text-transform: uppercase;
+      }
+      p.subheadline {
+         text-wrap: balance;
+      }
    }
 
    form.contact-form {
+      pointer-events: all;
       display: flex;
       flex-direction: column;
       row-gap: 1.5rem;
-      align-self: flex-start;
-      // pointer-events: all;
+      max-width: 40rem;
    }
 
    // The honeypot: out of sight, but still in the form.
@@ -66,19 +73,9 @@
       resize: vertical;
    }
 
-   button {
+   // Its look: .button (base/_buttons.scss). Here, only its width.
+   button.button {
       align-self: stretch;
-      font: inherit;
-      color: clr("bg");
-      background: clr("fg");
-      border: none;
-      padding: 0.5rem 1.5rem;
-      cursor: pointer;
-      @include h3;
-      &:disabled {
-         opacity: 0.6;
-         cursor: wait;
-      }
    }
 
    p.error {
@@ -86,8 +83,8 @@
    }
 
    @include mq(tablet) {
+      padding-block: 5rem;
       padding-left: width(0, 0, 1);
-      // background: clr("bg");
       form.contact-form {
          align-self: stretch;
       }

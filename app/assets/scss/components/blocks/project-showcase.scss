@@ -6,7 +6,7 @@ section.project-showcase {
    // background colour (--color-bg, set as it becomes active) covers it.
    background-color: transparent;
    &.is-active {
-      background-color: clr("bg");
+      // background-color: clr("bg");
    }
    > * {
       grid-area: 1 / 1;

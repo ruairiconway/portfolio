@@ -14,7 +14,41 @@ export const SCRAMBLE = {
 } as const
 
 /**
- * Whether the project showcase has a project on screen (it covers the hero
- * then, so the hero scrambles its text away). Set by ProjectShowcase.
+ * SCRAMBLE, quicker: the hero's text and the showcase's headline, which take
+ * turns as the page scrolls (see setHeroText), so each is half as long.
+ */
+export const HANDOFF_SCRAMBLE = { ...SCRAMBLE, duration: SCRAMBLE.duration / 2 } as const
+
+/**
+ * Whether the project showcase has a project on screen, as far as the rest of
+ * the page is concerned: true from when the hero's text starts to go, false
+ * from when it starts to come back (see setHeroText). Set by ProjectShowcase.
  */
 export const useShowcaseActive = () => useState('showcase-active', () => false)
+
+/**
+ * Whether the page is scrolled to the showcase or past it: true once the
+ * showcase's top reaches the top of the screen, and on down through the
+ * sections below it. The hero has the class below-fold then. Set by
+ * ProjectShowcase.
+ */
+export const useBelowFold = () => useState('below-fold', () => false)
+
+/**
+ * The hero's text, shown or scrambled away. The showcase hands over between
+ * it and its headline as either scrolls in (see >> HERO HANDOFF in
+ * ProjectShowcase.vue): whichever is leaving starts first, and is snapped to
+ * its end (instant) if it's still going when the other comes in. Resolves
+ * once the text has settled (straight away with instant, or if another call
+ * takes over first).
+ * Registered by Hero.vue while it's mounted; without it, nothing happens.
+ */
+type HeroText = (show: boolean, instant?: boolean) => Promise<void>
+let heroText: HeroText | undefined
+export const setHeroText: HeroText = (show, instant) => heroText?.(show, instant) ?? Promise.resolve()
+export const registerHeroText = (fn: HeroText) => {
+   heroText = fn
+   return () => {
+      if (heroText === fn) heroText = undefined
+   }
+}

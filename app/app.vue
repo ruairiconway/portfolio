@@ -1,9 +1,9 @@
 <template>
    <VueLenis root :options="lenisOptions" />
    <PixelRipple /><!-- the pixel trail behind the page -->
-   <AlertBanner />
+   <!-- <AlertBanner /> -->
    <div class="layout">
-      <SiteHeader />
+      <!-- <SiteHeader /> -->
       <main>
          <NuxtPage
             :transition="pageTransition"

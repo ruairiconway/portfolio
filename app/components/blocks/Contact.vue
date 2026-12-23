@@ -5,7 +5,14 @@
              dashboard). Sent with fetch, so the page doesn't reload; without
              JavaScript it still posts normally. bot-field is a honeypot: hidden
              from people, so anything in it marks the submission as spam. -->
-      <h2 class="h3 headline">Let's work together!</h2>
+      <div v-trail-pause class="headline-wrapper">
+         <h2 class="h3 headline">Let's work together!</h2>
+         <p class="p subheadline">All things big & small.</p>
+         <p class="p subheadline">
+            Find a home on the internet for your business, project, or
+            portfolio.
+         </p>
+      </div>
       <form
          v-if="status !== 'sent'"
          name="contact"
@@ -26,7 +33,7 @@
          <!-- First and last name side by side (stacked on phones). -->
          <div class="field-row">
             <div class="field">
-               <label for="contact-first-name">First Name</label>
+               <label class="p-s" for="contact-first-name">First Name</label>
                <input
                   id="contact-first-name"
                   name="first-name"
@@ -37,7 +44,7 @@
             </div>
 
             <div class="field">
-               <label for="contact-last-name">Last Name</label>
+               <label class="p-s" for="contact-last-name">Last Name</label>
                <input
                   id="contact-last-name"
                   name="last-name"
@@ -49,7 +56,7 @@
          </div>
 
          <div class="field">
-            <label for="contact-email">Email</label>
+            <label class="p-s" for="contact-email">Email</label>
             <input
                id="contact-email"
                name="email"
@@ -60,7 +67,7 @@
          </div>
 
          <div class="field">
-            <label for="contact-company">
+            <label class="p-s" for="contact-company">
                Company <span class="p-s optional">[optional]</span>
             </label>
             <input
@@ -72,21 +79,23 @@
          </div>
 
          <div class="field">
-            <label for="contact-budget">
+            <label class="p-s" for="contact-budget">
                Budget <span class="p-s optional">[optional]</span>
             </label>
             <input id="contact-budget" name="budget" type="text" />
          </div>
 
          <div class="field">
-            <label for="contact-idea">What did you have in mind?</label>
+            <label class="p-s" for="contact-idea"
+               >Tell me about your idea</label
+            >
             <textarea id="contact-idea" name="idea" rows="6" required />
          </div>
 
-         <!-- v-scramble-hover: app/plugins/scrambleHover.ts -->
          <button
             v-scramble-hover
             type="submit"
+            class="button"
             :disabled="status === 'sending'"
          >
             {{ status === "sending" ? "Sending…" : "Send" }}

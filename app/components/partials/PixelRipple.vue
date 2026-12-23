@@ -14,17 +14,23 @@
 <script setup lang="ts">
 import { createPixelRipple, LOOK } from "~/utils/pixelRipple";
 import { useShowcaseActive } from "~/utils/scramble";
+import { TRAIL_PAUSE } from "~/plugins/trailPause";
 
-// Touch screens: one line at a time, straight across the canvas,
-// horizontally or vertically, at a random speed (px per ms), with a random
-// pause (ms) before the next. Where they run, as fractions of the canvas:
-// vertical lines within `verticalX` (across), horizontal lines within one of
-// `horizontalY`'s bands (down).
+// Touch screens: one line at a time, across the canvas from edge to edge,
+// mostly horizontally or vertically, at a random speed (px per ms), with a
+// random pause (ms) before the next. Each is a random arc: where it starts,
+// where it ends and where it bows out to (its middle) are each picked at
+// random within its band, as fractions of the canvas: vertical lines within
+// `verticalX` (across), horizontal lines within one of `horizontalY`'s bands
+// (down). So it may bow either way, or run on a slant, or nearly straight.
 const LINES = {
    minDelay: 300,
    maxDelay: 1200,
    minSpeed: 0.6,
    maxSpeed: 1.2,
+   // Points along each arc, joined by straight pieces: plenty for a smooth
+   // curve at any screen size (it's lit every LOOK.spacing px along them).
+   arcPoints: 48,
    verticalX: [2 / 3, 1], // the right third
    horizontalY: [
       [0, 1 / 3], // the top third
@@ -33,9 +39,10 @@ const LINES = {
 } as const;
 
 const canvas = useTemplateRef("canvas");
-// Paused while a showcase project is on screen: its background covers the
-// canvas, so nothing drawn would be seen. (So the squares' colour can be read
-// once: see pixelRipple.ts.)
+// The touch lines pause while a showcase project is on screen: its background
+// covers the canvas, so nothing drawn would be seen. (The pointer trail is
+// paused over the whole showcase instead, with v-trail-pause. Between them,
+// the squares' colour can be read once: see pixelRipple.ts.)
 const showcaseActive = useShowcaseActive();
 let cleanup: (() => void) | undefined;
 
@@ -55,12 +62,17 @@ onMounted(() => {
    // page, so a move leaves a trail and a still pointer leaves nothing. The
    // speed is measured since the last lighting. The canvas is fixed at the
    // screen's top-left, so the pointer's clientX, clientY are its place on it.
+   // Not over an element with v-trail-pause (app/plugins/trailPause.ts): there
+   // it stops, and starts afresh once the pointer is off it. The showcase has
+   // it, so the trail stops there, including while a project covers the page.
    const touchOnly = window.matchMedia("(hover: none)").matches;
    if (!touchOnly) {
       let last: { x: number; y: number; time: number } | undefined;
       const move = (event: PointerEvent) => {
          if (event.pointerType === "touch") return;
-         if (showcaseActive.value) return void (last = undefined);
+         const target = event.target as Element | null;
+         if (target?.closest?.(`[${TRAIL_PAUSE}]`))
+            return void (last = undefined);
          const x = event.clientX;
          const y = event.clientY;
          const time = event.timeStamp;
@@ -109,7 +121,52 @@ onMounted(() => {
             : LINES.horizontalY[
                  Math.floor(Math.random() * LINES.horizontalY.length)
               ]!;
-         const across = between(from, to) * (vertical ? width : height);
+         const size = vertical ? width : height; // of the canvas, across
+         const pick = () => between(from, to) * size;
+         // The arc, a quadratic curve across from `start` to `end`, through
+         // `middle` halfway (so its control point is 2 * middle less the
+         // average of the ends), as points along it, with the distance to
+         // each (so it's lit evenly, however it bends).
+         const [start, end, middle] = [pick(), pick(), pick()];
+         const control = 2 * middle - (start + end) / 2;
+         const points: [number, number][] = [];
+         const distances: number[] = [];
+         for (let k = 0; k <= LINES.arcPoints; k++) {
+            const t = k / LINES.arcPoints;
+            const along = (forward ? t : 1 - t) * length;
+            const across =
+               (1 - t) ** 2 * start + 2 * t * (1 - t) * control + t ** 2 * end;
+            const point: [number, number] = vertical
+               ? [across, along]
+               : [along, across];
+            const previous = points[k - 1];
+            distances.push(
+               previous
+                  ? distances[k - 1]! +
+                       Math.hypot(
+                          point[0] - previous[0],
+                          point[1] - previous[1],
+                       )
+                  : 0,
+            );
+            points.push(point);
+         }
+         const total = distances[LINES.arcPoints]!;
+         // The point `distance` px along the arc. Lightings only move forward,
+         // so the piece it's on is followed rather than searched for.
+         let piece = 0;
+         const pointAt = (distance: number): [number, number] => {
+            while (
+               piece < LINES.arcPoints - 1 &&
+               distances[piece + 1]! < distance
+            )
+               piece++;
+            const [x0, y0] = points[piece]!;
+            const [x1, y1] = points[piece + 1]!;
+            const span = distances[piece + 1]! - distances[piece]!;
+            const f = span ? (distance - distances[piece]!) / span : 0;
+            return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f];
+         };
          const speed = between(LINES.minSpeed, LINES.maxSpeed);
          let travelled = 0;
          let lit = -LOOK.spacing; // so the first lighting is at the start
@@ -123,13 +180,12 @@ onMounted(() => {
             travelled += (time - (lastTime ?? time)) * speed;
             lastTime = time;
             // Every spacing px passed this frame, so fast lines stay even.
-            while (lit + LOOK.spacing <= Math.min(travelled, length)) {
+            while (lit + LOOK.spacing <= Math.min(travelled, total)) {
                lit += LOOK.spacing;
-               const along = forward ? lit : length - lit;
-               const [x, y] = vertical ? [across, along] : [along, across];
+               const [x, y] = pointAt(lit);
                renderer.light(x, y, speed / LOOK.fastSpeed);
             }
-            if (travelled < length) frame = requestAnimationFrame(step);
+            if (travelled < total) frame = requestAnimationFrame(step);
             else schedule();
          };
          frame = requestAnimationFrame(step);

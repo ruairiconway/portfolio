@@ -1,6 +1,8 @@
 <template>
+   <!-- v-trail-pause: no pixel trail over the showcase (app/plugins/trailPause.ts). -->
    <section
       ref="el"
+      v-trail-pause
       class="project-showcase"
       :class="{ 'is-active': activeProject }"
    >
@@ -33,8 +35,12 @@
                   rel="noreferrer"
                   class="project-media"
                >
+                  <!-- alt: the image's Description in the CMS, or its file
+                       name (app/utils/imageAlt.ts): the link's only name on
+                       smaller screens, where the overlay is hidden. -->
                   <CmsImage
                      :="p.details.desktopImage"
+                     :alt="imageAlt(p.details.desktopImage)"
                      fit="cover"
                      sizes="phone:100vw desktop:90vw max:1600px"
                      class="project-cover-desktop"
@@ -66,6 +72,7 @@
                        files to choose from. -->
                   <CmsImage
                      :="p.details.mobileImage"
+                     :alt="imageAlt(p.details.mobileImage)"
                      fit="cover"
                      sizes="phone:360px tablet:480px"
                      class="project-cover-mobile"
@@ -95,11 +102,16 @@ import {
    utils,
    type DOMTarget,
    type Scope,
-   type ScrollObserver,
    type TextSplitter,
 } from "animejs";
 import { flickerText } from "~/utils/flickerText";
-import { SCRAMBLE, useShowcaseActive } from "~/utils/scramble";
+import {
+   HANDOFF_SCRAMBLE,
+   SCRAMBLE,
+   setHeroText,
+   useBelowFold,
+   useShowcaseActive,
+} from "~/utils/scramble";
 
 const props = defineProps<{ projects: ProjectsEntry[] }>();
 
@@ -125,7 +137,8 @@ useStretchToFit(headline, {
    lines: () => splitter?.words,
 });
 
-const setHeadline = (title: string) => {
+// Resolves once the headline has gone, when it's cleared (>> HERO HANDOFF).
+const setHeadline = (title: string): Promise<void> | void => {
    if (!headline.value) return;
    if (!title) return clearHeadline();
    const previous = splitter?.words.map((word) => word.textContent ?? "") ?? [];
@@ -139,12 +152,14 @@ const setHeadline = (title: string) => {
    animate(words, {
       innerHTML: scrambleText({
          text: (_target, i) => next[i] ?? "",
-         ...SCRAMBLE,
+         ...HANDOFF_SCRAMBLE,
       }),
    });
 };
 
-const clearHeadline = () => {
+// instant: empty at once (the hero's text is coming in, >> HERO HANDOFF),
+// leaving a scramble under way to finish on the words it's replaced.
+const clearHeadline = (instant = false): Promise<void> => {
    const current = splitter;
    const empty = () => {
       if (splitter !== current || !headline.value) return;
@@ -152,11 +167,18 @@ const clearHeadline = () => {
       headline.value.textContent = "";
       splitHeadline();
    };
-   if (!current?.words.length || scope.value?.matches.reduceMotion)
-      return empty();
-   animate(current.words, {
-      innerHTML: scrambleText({ text: "", ...SCRAMBLE }),
-      onComplete: empty,
+   if (instant || !current?.words.length || scope.value?.matches.reduceMotion) {
+      empty();
+      return Promise.resolve();
+   }
+   return new Promise((done) => {
+      animate(current.words, {
+         innerHTML: scrambleText({ text: "", ...HANDOFF_SCRAMBLE }),
+         onComplete: () => {
+            empty();
+            done();
+         },
+      });
    });
 };
 
@@ -252,6 +274,20 @@ const mediaRatios = computed(() => {
 // section without passing the first or last, so no event says "none". Checked
 // once all the observers have handled the scroll (a microtask), so going from
 // one project to the next never passes through none.
+//
+// Which one is in view is read from the page, not the observers: each counts
+// both its ends as out of view, so at the exact pixel where one project hands
+// over to the next, neither would be. Here a project is the one whose box has
+// the middle of the screen in it, top edge in, bottom edge out. The boxes
+// meet edge to edge, so in the showcase there's always exactly one.
+const projectAtCentre = (details: HTMLElement[]) => {
+   const centre = window.innerHeight / 2;
+   return details.findIndex((detail) => {
+      const { top, bottom } = detail.getBoundingClientRect();
+      return top <= centre && centre < bottom;
+   });
+};
+
 const buildScroll = (self: Scope) => {
    let queued = false;
    const sync = () => {
@@ -259,14 +295,15 @@ const buildScroll = (self: Scope) => {
       queued = true;
       queueMicrotask(() => {
          queued = false;
-         const i = observers.findIndex((observer) => observer.isInView);
+         const i = projectAtCentre(self.data.projectDetails);
          const project = props.projects[i] ?? null;
          if (project === activeProject.value) return;
          activeProject.value = project;
          if (project) self.methods.scrollMedia?.(i);
       });
    };
-   const observers = self.data.projectDetails.map((target: DOMTarget) =>
+   // Only for when to check: projectAtCentre says what's in view.
+   self.data.projectDetails.forEach((target: DOMTarget) =>
       onScroll({
          target,
          enter: "center top",
@@ -274,7 +311,7 @@ const buildScroll = (self: Scope) => {
          onEnter: sync,
          onLeave: sync,
       }),
-   ) as ScrollObserver[];
+   );
 };
 
 // >> SCROLL DRIFT =======================
@@ -493,12 +530,122 @@ const scope = useAnime(el, (self) => {
 //    drift.y(y);
 // });
 
+// >> HERO HANDOFF =======================
+// The hero's text and the headline take turns, and the section being scrolled
+// into comes first. Coverage: how much of the screen the showcase covers,
+// from 0 to 1, against the section it's swapping with (the hero above it, or
+// the contact form below: the same either way).
+//
+// - Coming in (coverage rising): the hero's text starts to go once the
+//   showcase covers HANDOFF.out of the screen; the headline comes in at
+//   HANDOFF.in, as its project becomes active.
+// - Going out (coverage falling): the headline starts to go once the next
+//   section covers HANDOFF.out (coverage below 1 - out); the hero's text comes
+//   back at HANDOFF.in.
+// - Whichever is coming in snaps whichever is going out to its end if it's
+//   still going, so it can scramble in cleanly. Scrolling fast or jumping,
+//   that's what happens: the outgoing text barely starts.
+//
+// Which text leaves depends on the direction, so stopping between the two
+// thresholds leaves things as they are.
+const HANDOFF = { out: 0.25, in: 0.5 };
+
+// Where things stand: each true from when it starts to come in to when it
+// starts to go.
+let heroShown = true;
+let headlineShown = false;
+
+const hideHero = (instant = false) => {
+   heroShown = false;
+   showcaseActive.value = true;
+   setHeroText(false, instant);
+};
+// Coming in: the headline gives way at once, whether it's showing or already
+// scrambling away (headlineShown is false from when it starts to go).
+const showHero = () => {
+   hideHeadline(true);
+   heroShown = true;
+   showcaseActive.value = false;
+   setHeroText(true);
+};
+// Coming in: the hero's text gives way at once (straight to empty, whether
+// its scramble is still going or hasn't started, e.g. after a jump).
+const showHeadline = () => {
+   const project = activeProject.value;
+   if (headlineShown || !project) return;
+   hideHero(true);
+   headlineShown = true;
+   scope.value?.methods.setHeadline?.(project.title);
+};
+const hideHeadline = (instant = false) => {
+   headlineShown = false;
+   clearHeadline(instant);
+};
+
+// The section's place on the page, measured on resize, not on every scroll.
+let sectionTop = 0;
+let sectionHeight = 0;
+let lastCoverage = 0;
+const measureSection = () => {
+   if (!el.value) return;
+   const rect = el.value.getBoundingClientRect();
+   sectionTop = rect.top + window.scrollY;
+   sectionHeight = rect.height;
+};
+const coverage = () => {
+   const height = window.innerHeight;
+   const top = sectionTop - window.scrollY;
+   const visible = Math.min(top + sectionHeight, height) - Math.max(top, 0);
+   return utils.clamp(visible / height, 0, 1);
+};
+
+// >> BELOW FOLD: at the showcase or past it (useBelowFold), checked with the
+// handoff, from the same measurements. Setting the same value again changes
+// nothing, so it only updates the hero when it flips.
+const belowFold = useBelowFold();
+onBeforeUnmount(() => (belowFold.value = false));
+const updateBelowFold = () =>
+   (belowFold.value = sectionTop - window.scrollY <= 0);
+
+const onHandoffScroll = () => {
+   updateBelowFold();
+   const c = coverage();
+   const rising = c > lastCoverage;
+   const falling = c < lastCoverage;
+   lastCoverage = c;
+   // Going first, so what comes in after can snap it.
+   if (rising && heroShown && c >= HANDOFF.out) hideHero();
+   if (falling && headlineShown && c < 1 - HANDOFF.out) hideHeadline();
+   if (falling && !heroShown && c < HANDOFF.in) showHero();
+   // Back in after turning round between the thresholds, with its project
+   // still active (no new one to bring it in, see >> WATCH).
+   if (rising && c >= HANDOFF.in) showHeadline();
+};
+
+onMounted(() => {
+   measureSection();
+   lastCoverage = coverage();
+   // Opened (or restored) with the showcase over half the screen: the hero's
+   // text starts hidden. The headline comes in with its project (>> WATCH).
+   if (lastCoverage >= HANDOFF.in) hideHero(true);
+   updateBelowFold();
+   window.addEventListener("scroll", onHandoffScroll, { passive: true });
+   window.addEventListener("resize", measureSection);
+});
+onBeforeUnmount(() => {
+   window.removeEventListener("scroll", onHandoffScroll);
+   window.removeEventListener("resize", measureSection);
+});
+
 // >> WATCH =======================
-watch(activeProject, (project) => {
-   showcaseActive.value = !!project;
-   scope.value?.methods.setHeadline?.(project?.title ?? "");
+// A project becoming active is the headline coming in (>> HERO HANDOFF); none
+// active, the headline's gone (snapped, if the hero's text hasn't already).
+watch(activeProject, (project, previous) => {
    scope.value?.methods.setColors?.(project);
    scope.value?.methods.setBars?.(project);
+   if (!project) return headlineShown && hideHeadline(true);
+   if (!previous) return showHeadline();
+   if (headlineShown) scope.value?.methods.setHeadline?.(project.title);
 });
 </script>
 

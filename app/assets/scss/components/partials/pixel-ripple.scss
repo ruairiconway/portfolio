@@ -1,9 +1,8 @@
 // Styles for app/components/partials/PixelRipple.vue (scoped).
 // Abstracts ($variables, @include mixins) are auto-injected.
 
-// Fixed behind the whole page, like the colour wash (z-index -1 sits above
-// the page's own background, below everything else; it comes after the wash
-// in app.vue, so it's drawn over it). The canvas can be up to one dot bigger
+// Fixed behind the whole page (z-index -1 sits above the page's own
+// background, below everything else). The canvas can be up to one dot bigger
 // than the screen (it's sized in whole dots): clipped.
 .pixel-ripple {
    position: fixed;
