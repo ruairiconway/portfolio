@@ -1,0 +1,258 @@
+section.project-showcase {
+   position: relative;
+   display: grid;
+   // Transparent, so the pixel trail behind the page (<PixelRipple>) shows
+   // through, until a project is active (.is-active): then the project's
+   // background colour (--color-bg, set as it becomes active) covers it.
+   background-color: transparent;
+   &.is-active {
+      // background-color: clr("bg");
+   }
+   > * {
+      grid-area: 1 / 1;
+   }
+
+   // The external link, under the media (below desktop) and in each overlay.
+   h4.ext-text {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.25rem;
+   }
+
+   div.project-stage {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      z-index: 1;
+      height: 100svh;
+      display: grid;
+      place-items: center;
+      padding-inline: width(1, 2, 1);
+      padding-block: 15svh;
+      // The images' width / height, from the component (>> MEDIA SIZE), or
+      // 16 / 9 without one. --media-w is the media's width: as wide as fits,
+      // but no taller than --max-h. Shared with anything that lines up with it.
+      --ratio: var(--ratio-desktop, 1.7778);
+      --max-h: 80svh;
+      --media-w: min(100%, calc(var(--max-h) * var(--ratio)));
+
+      // The media's size (its wrapper fills it), centred in the stage. The
+      // title and URL hang just outside its top and bottom edges.
+      div.project-frame {
+         position: relative;
+         width: var(--media-w);
+         // Until it comes in with the intro (ProjectShowcase.vue, >> INTRO).
+         &.intro-pending {
+            visibility: hidden;
+         }
+         // Slid behind the media (which sits above them, z-index 1) when no
+         // project is active (.is-empty): each moves its own height toward it.
+         div.m-title,
+         div.m-url {
+            display: none; // flex below desktop
+            position: absolute;
+            inset-inline: 0;
+            background: clr("fg");
+            color: clr("bg");
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+            transition: translate 300ms ease-in-out;
+            // A zero-width space keeps a line's height while the text is
+            // empty (scrambled away, or not in yet), so the bar keeps its
+            // height as it slides.
+            h3.project-title::after,
+            span.m-url-text::after {
+               content: "\200b";
+            }
+            h4.ext-text {
+               justify-content: center;
+            }
+         }
+         div.m-title {
+            bottom: 100%;
+            padding-bottom: 0;
+            text-align: center;
+         }
+         div.m-url {
+            top: 100%;
+            padding-top: 0;
+            // One line: a URL too long for the bar ends in an ellipsis. Flex
+            // items won't shrink below their content's width by default, so
+            // the heading and the text are allowed to (min-width: 0); the
+            // icon keeps its size.
+            h4.ext-text {
+               min-width: 0;
+               max-width: 100%;
+            }
+            .ext-icon {
+               flex-shrink: 0;
+            }
+            span.m-url-text {
+               min-width: 0;
+               overflow: hidden;
+               white-space: nowrap;
+               text-overflow: ellipsis;
+            }
+         }
+         &.is-empty {
+            div.m-title {
+               translate: 0 100%;
+            }
+            div.m-url {
+               translate: 0 -100%;
+            }
+         }
+         @media (prefers-reduced-motion: reduce) {
+            div.m-title,
+            div.m-url {
+               transition: none;
+            }
+         }
+      }
+
+      div.project-headline-wrapper {
+         position: absolute;
+         inset: width(0, 0, 1);
+         display: flex;
+         justify-content: center;
+         align-items: center;
+         overflow: clip;
+         h2.project-headline {
+            text-align: center;
+            text-transform: uppercase;
+            margin: 0;
+            white-space: nowrap;
+            line-height: 0.8;
+            letter-spacing: 4px;
+            @include text-trim($font-display, 0.8);
+            transform-origin: center;
+            width: 100%;
+            :deep(span.project-headline-word) {
+               display: block !important;
+               width: max-content;
+               transform-origin: left center;
+            }
+         }
+      }
+   }
+
+   div.project-media-wrapper {
+      --gap-y: 0.5;
+      --open: 0;
+      width: 100%; // of .project-frame
+      aspect-ratio: var(--ratio);
+      position: relative;
+      z-index: 1; // above the title and URL, which slide behind it
+      overflow: hidden;
+      border: 0.5rem solid clr("fg");
+      background-color: clr("fg");
+      a.project-media {
+         position: relative;
+         display: block;
+         height: 100%;
+         width: 100%;
+         .project-cover-desktop {
+            display: block;
+         }
+         .project-cover-mobile {
+            display: none;
+         }
+         div.project-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: stretch;
+            row-gap: 50%;
+            overflow: hidden;
+            div.project-overlay-top,
+            div.project-overlay-bottom {
+               display: flex;
+               flex-direction: row;
+               align-items: flex-start;
+               justify-content: space-between;
+               background-color: clr("fg");
+               color: clr("bg");
+               border: calc(1px * var(--open)) solid clr("fg");
+               min-height: min-content;
+               column-gap: width(0, 1);
+               row-gap: 1rem;
+               padding: 1rem width(0, 1);
+               h4.ext-text {
+                  align-self: flex-end;
+                  span.ext-icon {
+                     display: inline-block;
+                  }
+               }
+               p.project-desc,
+               ul.project-tags {
+                  flex-grow: 1;
+               }
+               ul.project-tags {
+                  list-style: none;
+                  padding: 0;
+                  margin: 0;
+                  text-align: end;
+               }
+            }
+            div.project-overlay-top {
+               flex: var(--gap-y) 1 0%;
+               translate: 0 calc((var(--open) - 1) * 100%);
+            }
+            div.project-overlay-bottom {
+               align-items: flex-end;
+               flex: calc(1 - var(--gap-y)) 1 0%;
+               translate: 0 calc((1 - var(--open)) * 100%);
+            }
+         }
+      }
+   }
+
+   div.project-detail-wrapper {
+      div.project-meta {
+         height: 100svh;
+         pointer-events: none;
+         > * {
+            visibility: hidden;
+            height: 0px;
+            margin: 0;
+            overflow: hidden;
+         }
+      }
+   }
+
+   @include mq(desktop) {
+      div.project-stage {
+         --ratio: var(--ratio-mobile, 0.5625); // 9 / 16 without one
+         --max-h: 70svh;
+         div.project-frame {
+            div.m-title,
+            div.m-url {
+               display: flex;
+            }
+         }
+      }
+      div.project-media-wrapper {
+         a.project-media {
+            .project-cover-desktop {
+               display: none;
+            }
+            .project-cover-mobile {
+               display: block;
+            }
+            div.project-overlay {
+               display: none;
+            }
+         }
+      }
+   }
+
+   @include mq(tablet) {
+      div.project-stage {
+         padding-inline: width(0, 0, 1);
+      }
+   }
+}

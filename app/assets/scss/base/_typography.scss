@@ -1,0 +1,45 @@
+@use "../abstracts" as *;
+
+// Site-wide type. Each style is a mixin in abstracts/_typography.scss: change
+// a style there, not here. Here, each is applied to its element (if it has
+// one) and a class of the same name, for any other element: <p class="label">.
+
+body {
+   @include p;
+   -webkit-font-smoothing: antialiased;
+   -moz-osx-font-smoothing: grayscale;
+   text-rendering: optimizeLegibility;
+}
+
+.display {
+   @include display;
+}
+
+h1,
+.h1 {
+   @include h1;
+}
+
+h2,
+.h2 {
+   @include h2;
+}
+
+h3,
+.h3 {
+   @include h3;
+}
+
+p,
+.p {
+   @include p;
+}
+
+small,
+.p-s {
+   @include p-s;
+}
+
+.label {
+   @include label;
+}

@@ -1,0 +1,20 @@
+// Styles for app/components/SiteFooter.vue (scoped).
+// Abstracts ($variables, @include mixins) are auto-injected.
+
+.site-footer {
+   position: absolute;
+   bottom: 0;
+   left: 0;
+   right: 0;
+   color: clr("fg");
+   padding: width(0, 0, 1);
+
+   nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $grid-gutter;
+   }
+   p {
+      text-transform: uppercase;
+   }
+}

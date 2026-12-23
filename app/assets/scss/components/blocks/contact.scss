@@ -1,0 +1,114 @@
+// Styles for app/components/blocks/Contact.vue (scoped).
+// Abstracts ($variables, @include mixins) are auto-injected.
+
+.contact {
+   min-height: 100svh;
+   padding: 3.375rem width(0, 0, 1);
+   padding-left: width(4, 4, 1);
+   position: relative;
+   // z-index: 1;
+   pointer-events: none;
+   display: flex;
+   flex-direction: column;
+   justify-content: center;
+   row-gap: 2rem;
+   // The fields wait below the window (Contact.vue, >> IN VIEW): moved down,
+   // they'd add their own height of empty page below the end, so they're cut
+   // off at the section's bottom (the page's end) instead.
+   overflow-y: clip;
+
+   // Until the in-view animations take over (Contact.vue, >> IN VIEW): the
+   // headline's text out of sight, the fields below the window.
+   &.is-pending {
+      div.headline-wrapper > * {
+         visibility: hidden;
+      }
+      .field,
+      button.button {
+         transform: translateY(100lvh);
+      }
+   }
+
+   div.headline-wrapper {
+      pointer-events: all;
+      max-width: 40rem;
+      h2.headline {
+         text-transform: uppercase;
+      }
+      p.subheadline {
+         text-wrap: balance;
+      }
+   }
+
+   form.contact-form {
+      pointer-events: all;
+      display: flex;
+      flex-direction: column;
+      row-gap: 1.5rem;
+      max-width: 40rem;
+   }
+
+   // The honeypot: out of sight, but still in the form.
+   .bot-field {
+      position: absolute;
+      left: -9999px;
+   }
+
+   .field {
+      display: flex;
+      flex-direction: column;
+      row-gap: 0.5rem;
+   }
+
+   // Fields side by side, in equal columns (minmax(0, …) so an input's own
+   // width can't push its column wider).
+   div.field-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 1rem;
+      row-gap: 1.5rem;
+   }
+
+   span.optional {
+      color: clr("muted");
+   }
+
+   input[type="text"],
+   input[type="email"],
+   textarea {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 1px solid clr("fg");
+      border-radius: 0;
+      padding: 0.5rem 0.75rem;
+      background-color: clr("bg");
+   }
+
+   textarea {
+      resize: vertical;
+   }
+
+   // Its look: .button (base/_buttons.scss). Here, only its width.
+   button.button {
+      align-self: stretch;
+   }
+
+   p.error {
+      margin: 0;
+   }
+
+   @include mq(tablet) {
+      padding-block: 5rem;
+      padding-left: width(0, 0, 1);
+      form.contact-form {
+         align-self: stretch;
+      }
+   }
+
+   @include mq(phone) {
+      div.field-row {
+         grid-template-columns: minmax(0, 1fr);
+      }
+   }
+}

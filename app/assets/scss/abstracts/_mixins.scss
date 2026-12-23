@@ -1,0 +1,61 @@
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:math';
+@use 'sass:meta';
+@use 'variables' as *;
+
+// Desktop first: styles apply below the breakpoint.
+// Usage: @include mq(tablet) { ... } applies when the viewport is narrower than
+// 768px (names in $breakpoints, abstracts/_variables.scss).
+@mixin mq($name) {
+   @media (width < map.get($breakpoints, $name)) {
+      @content;
+   }
+}
+
+// Trims the space above the capitals and below the baseline, so the letters
+// themselves sit flush with the element's edges, in every browser. The same
+// result as `text-box: trim-both cap alphabetic` (which Firefox doesn't
+// support), done with negative margins on ::before and ::after ("Capsize").
+//
+//   h2 { @include h2; @include text-trim($font-display, 1.05); }
+//
+// Pass the element's font stack and its line height (unitless). The font must
+// have metrics in $font-metrics (abstracts/_variables.scss). Uses ::before and
+// ::after.
+@mixin text-trim($font, $line-height) {
+   $family: list.nth($font, 1);
+   @if not map.has-key($font-metrics, $family) {
+      @error 'text-trim(): no metrics for "#{$family}" in $font-metrics. Add them there (see the comment above it).';
+   }
+   @if meta.type-of($line-height) != 'number' or not math.is-unitless($line-height) {
+      @error 'text-trim(): $line-height must be a unitless number (e.g. 0.9), got #{meta.inspect($line-height)}.';
+   }
+   $metrics: map.get($font-metrics, $family);
+
+   // The line box adds (or removes) half the difference between the line
+   // height and the font's own height above and below the text.
+   $ascent: map.get($metrics, ascent);
+   $descent: map.get($metrics, descent);
+   $half-leading: math.div($line-height - ($ascent + $descent), 2);
+   $space-above-caps: $ascent - map.get($metrics, cap-height) + $half-leading;
+   $space-below-baseline: $descent + $half-leading;
+
+   &::before,
+   &::after {
+      content: '';
+      display: table;
+   }
+   &::before {
+      margin-bottom: -$space-above-caps * 1em;
+   }
+   &::after {
+      margin-top: -$space-below-baseline * 1em;
+   }
+}
+
+@mixin dark {
+   @media (prefers-color-scheme: dark) {
+      @content;
+   }
+}

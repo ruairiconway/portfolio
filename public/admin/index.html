@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+   <head>
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <meta name="robots" content="noindex" />
+      <title>Content Manager</title>
+   </head>
+   <body>
+      <!-- Sveltia CMS reads ./config.yml automatically. Classic scripts (not
+             type="module"), so they run in order: Sveltia first, then the embeds. -->
+      <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
+      <!-- Rich text embeds (generated from cms/ by modules/cms/embeds.ts). -->
+      <script src="./editor-components.js"></script>
+   </body>
+</html>

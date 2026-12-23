@@ -1,0 +1,61 @@
+// Styles for app/components/partials/PageLoader.vue (scoped).
+// Abstracts ($variables, @include mixins) are auto-injected.
+
+// Over everything (the page, the pixel trail), in the page's colours
+// inverted: its text the page's background colour, on the text colour. Once
+// its text has gone (.is-leaving), it fades to the page's background, so it
+// lifts with nothing changing (PageLoader.vue).
+.page-loader {
+   position: fixed;
+   inset: 0;
+   z-index: 100;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   background: clr("fg");
+   color: clr("bg");
+   transition:
+      background-color var(--fade) ease,
+      color var(--fade) ease;
+
+   &.is-leaving {
+      background: clr("bg");
+      color: clr("fg");
+   }
+}
+
+// Without JavaScript nothing would take it away (html.js, app.vue).
+:global(html:not(.js) .page-loader) {
+   display: none;
+}
+
+// No scrolling under it, from the server's HTML on (before the scripts have
+// started; then Lenis is stopped too, PageLoader.vue). Hidden, not clip, so
+// the browser can still restore a reloaded page's scroll position.
+:global(html.js:has(.page-loader)) {
+   overflow: hidden;
+}
+
+.page-loader-text {
+   // Its height kept when it scrambles out to nothing. Digits all one width
+   // (where the font has them), so the number doesn't jiggle as it counts.
+   min-height: 1lh;
+   min-width: 4ch;
+   text-align: center;
+   font-variant-numeric: tabular-nums;
+
+   // The number before the app takes over, from data-count (PageLoader.vue,
+   // >> BEFORE THE APP): the text is empty until then.
+   &::before {
+      content: attr(data-count);
+   }
+
+   // Not in the text (PageLoader.vue), and gone with the number.
+   &::after {
+      content: "%";
+   }
+   &:empty:not([data-count])::after,
+   &:empty[data-count=""]::after {
+      content: none;
+   }
+}

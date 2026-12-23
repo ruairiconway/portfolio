@@ -1,0 +1,13 @@
+// Styles for app/components/partials/VideoJsPlayer.client.vue (scoped).
+// Abstracts ($variables, @include mixins) are auto-injected.
+// To restyle the skin's controls (colours, fonts, sizes), see
+// https://videojs.org/docs/framework/html/guides/customize-skins
+
+video-neutral-skin {
+   display: block;
+   width: 100%;
+   // aspect-ratio is set from the aspectRatio prop.
+
+   // Crop the poster to fill the frame (the skin's default letterboxes it).
+   --media-object-fit: cover;
+}

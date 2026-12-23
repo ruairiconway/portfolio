@@ -1,0 +1,37 @@
+// Styles for app/components/partials/PixelRipple.vue (scoped).
+// Abstracts ($variables, @include mixins) are auto-injected.
+
+// Fixed behind the whole page (z-index -1 sits above the page's own
+// background, below everything else). The canvas can be up to one dot bigger
+// than the screen (it's sized in whole dots): clipped.
+.pixel-ripple {
+   position: fixed;
+   inset: 0;
+   z-index: -1;
+   height: 100lvh; // the largest viewport, so mobile toolbars never uncover it
+   overflow: clip;
+   pointer-events: none;
+   color: clr("fg"); // the squares' colour, read by the script
+
+   // Over the loading screen (page-loader.scss, z-index 100) while it's up,
+   // in its text colour, fading back to the page's with it (.is-leaving, the
+   // same --fade: LOADER_FADE in app/utils/scramble.ts).
+   &.is-loading {
+      z-index: 101;
+      color: clr("bg");
+      transition: color var(--fade) ease;
+   }
+   &.is-leaving {
+      color: clr("fg");
+   }
+
+   canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: block;
+      // Its size is set by the script, in whole dots: one canvas pixel per
+      // dot, scaled up without smoothing so the dots stay sharp.
+      image-rendering: pixelated;
+   }
+}

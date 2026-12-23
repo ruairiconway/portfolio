@@ -1,0 +1,39 @@
+@use "../abstracts" as *;
+
+// Site-wide button: a solid block in the foreground colour, its label in the
+// background colour, in the h3 style. On a <button> or a link that should look
+// like one:
+//
+//   <button class="button" type="submit">Send</button>
+//   <NuxtLink to="/#contact" class="button">Say hi</NuxtLink>
+//
+// Its width is left to where it's used (e.g. stretched across a form).
+// Add v-scramble-hover for the hover flicker (app/plugins/scrambleHover.ts).
+
+.button {
+   display: inline-block;
+   font: inherit;
+   @include h3;
+   color: clr("bg");
+   background: clr("fg");
+   border: none;
+   border-radius: 0;
+   padding: 0.5rem 1.5rem;
+   text-align: center;
+   text-decoration: none;
+   cursor: pointer;
+   text-transform: uppercase;
+
+   &:disabled {
+      opacity: 0.6;
+      cursor: wait;
+   }
+
+   // Keyboard focus only (not a click): a ring in the button's own colour,
+   // held off it by a gap of the background, so it shows against both the
+   // button and the page.
+   &:focus-visible {
+      outline: 2px solid clr("fg");
+      outline-offset: 3px;
+   }
+}

@@ -1,0 +1,32 @@
+// Font files (app/assets/fonts/). Families are used through $font-display and
+// $font-mono in abstracts/_variables.scss, never by name in components.
+//
+// Add a weight or style: a new @font-face with the same font-family and its own
+// font-weight / font-style. WOFF2 only: every current browser supports it.
+//
+// @nuxt/fonts (nuxt.config.ts) is told to leave these families alone
+// (fonts.families, provider: 'none'), so these rules are the only ones for
+// them. Add a new family here? Add it there too.
+
+@font-face {
+   font-family: 'Redaction50';
+   src: url('~/assets/fonts/Redaction50-Regular.woff2') format('woff2');
+   font-weight: 400;
+   font-style: normal;
+   font-display: swap;
+   // The file's metrics (ascent 900, descent 300, cap height 700, per 1000)
+   // leave 200 above the capitals and 300 below the baseline, so lines look
+   // bottom-heavy. These keep the same total height (1.2em) but split it
+   // evenly: 250 above the capitals, 250 below the baseline.
+   ascent-override: 95%;
+   descent-override: 25%;
+   line-gap-override: 0%;
+}
+
+@font-face {
+   font-family: 'SpaceMono';
+   src: url('~/assets/fonts/SpaceMono-Regular.woff2') format('woff2');
+   font-weight: 400;
+   font-style: normal;
+   font-display: swap;
+}

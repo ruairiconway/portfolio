@@ -1,0 +1,99 @@
+// Styles for app/components/blocks/Hero.vue (scoped).
+// Abstracts ($variables, @include mixins) are auto-injected.
+
+.hero {
+   position: sticky;
+   top: 0;
+   padding: width(0, 0, 1);
+   // padding-right: width(4, 4, 1);
+   min-height: 100svh;
+   display: flex;
+   flex-direction: column;
+   justify-content: center;
+   align-items: center;
+   row-gap: 1rem;
+
+   h1.headline {
+      // As narrow as its longest word, so each word gets its own line.
+      width: min-content;
+      text-align: center;
+      // Its height with the text in, a line a word (--words, Hero.vue), set,
+      // not left to the text: as the text scrambles in or away (empty, or
+      // part-way, with stand-in spaces that break it into more lines) the
+      // description below would otherwise jump up and down every frame.
+      height: calc(var(--words, 1) * 1lh);
+   }
+
+   p.desc {
+      margin: 0;
+      text-align: center;
+
+      // One line of the text each (Hero.vue splits it at its newlines).
+      // At least a line high, even empty (scrambled away, or not in yet), so
+      // the lines below it don't jump as its text comes and goes.
+      span.desc-line {
+         display: block;
+         min-height: 1lh;
+      }
+
+      // The email line: the icon beside the link, like the project URLs in
+      // the showcase (h4.ext-text). The space above is the line's, so the
+      // icon sits level with the link.
+      span.desc-line.has-icon {
+         display: flex;
+         justify-content: center;
+         align-items: center;
+         gap: 0.5rem;
+         margin-top: 1rem;
+      }
+
+      .desc-icon {
+         flex-shrink: 0;
+         transform: translate(0, 2px);
+      }
+
+      // Gone with the text: when the showcase scrambles the email away, the
+      // link is left empty, and the icon shouldn't be left behind on its own.
+      span.desc-line.has-icon:has(a.text-link:empty) .desc-icon {
+         visibility: hidden;
+      }
+
+      // The email. Its flicker splits it into a span per character, each an
+      // inline-block, and an underline doesn't carry into inline-blocks: so
+      // it's drawn on the link itself, a 1px line in the text's colour.
+      a.text-link {
+         display: inline-block;
+         text-decoration: none;
+         background: linear-gradient(currentColor, currentColor) no-repeat 0
+            calc(100% - var(--underline-offset)) / 100% 1px;
+         --underline-offset: 0rem;
+      }
+   }
+
+   // Until the intro scrambles the text in (Hero.vue, >> INTRO).
+   &.intro-pending {
+      h1.headline,
+      p.desc {
+         visibility: hidden;
+      }
+   }
+
+   // From desktop up only, like the padding below: .hero.below-fold outranks
+   // the plain .hero in the media query, so it's reset here too. (On a phone
+   // width(4, 4, 1) is the whole screen, which pushed the page wider than it.)
+   &.below-fold {
+      padding-right: width(4, 4, 1);
+
+      @include mq(desktop) {
+         padding-right: width(0, 0, 1);
+      }
+   }
+
+   @include mq(desktop) {
+      padding: width(0, 0, 1);
+   }
+
+   @include mq(tablet) {
+      position: static;
+   }
+}
