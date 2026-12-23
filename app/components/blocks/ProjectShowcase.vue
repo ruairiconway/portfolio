@@ -12,7 +12,14 @@
                {{ activeProject?.title }}
             </h2>
          </div>
-         <div class="project-frame" :class="{ 'is-empty': !activeProject }">
+         <!-- intro-pending: hidden until it comes in with the intro (useIntro). -->
+         <div
+            class="project-frame"
+            :class="{
+               'is-empty': !activeProject,
+               'intro-pending': intro === 'pending' || intro === 'hero',
+            }"
+         >
             <div class="m-title">
                <h3 ref="barTitle" class="p project-title"></h3>
             </div>
@@ -101,6 +108,7 @@ import {
    splitText,
    utils,
    type DOMTarget,
+   type JSAnimation,
    type Scope,
    type TextSplitter,
 } from "animejs";
@@ -110,6 +118,7 @@ import {
    SCRAMBLE,
    setHeroText,
    useBelowFold,
+   useIntro,
    useShowcaseActive,
 } from "~/utils/scramble";
 
@@ -556,6 +565,10 @@ let heroShown = true;
 let headlineShown = false;
 
 const hideHero = (instant = false) => {
+   // Here before the intro's done (e.g. the page's scroll position restored
+   // as it loads): the rest of it is off, and the frame is simply there,
+   // its slide ended where it's got to (>> INTRO).
+   endIntro();
    heroShown = false;
    showcaseActive.value = true;
    setHeroText(false, instant);
@@ -635,6 +648,43 @@ onMounted(() => {
 onBeforeUnmount(() => {
    window.removeEventListener("scroll", onHandoffScroll);
    window.removeEventListener("resize", measureSection);
+});
+
+// >> INTRO =======================
+// On first load at the top, once the hero's text has scrambled in (useIntro,
+// Hero.vue), the frame slides up into its peek from just below the screen.
+// Hidden until then (.intro-pending). On anime's y (transform), so it adds to
+// the peek's translate (>> PEEK) rather than fighting it: scrolling during
+// the slide still moves it.
+const intro = useIntro();
+const INTRO = { duration: 800, ease: "out(4)" };
+let introSlide: JSAnimation | undefined;
+const endIntro = () => {
+   if (intro.value === "done") return;
+   intro.value = "done";
+   introSlide?.cancel();
+   introSlide = undefined;
+   const frame = scope.value?.data.frameEl as HTMLElement | undefined;
+   if (frame) frame.style.transform = "";
+};
+watch(intro, (step) => {
+   if (step !== "frame") return;
+   const frame = scope.value?.data.frameEl as HTMLElement | undefined;
+   // At the showcase or below it (its top at or above the screen's top):
+   // the frame is simply there. Checked now, not at load, as the browser can
+   // restore a reloaded page's scroll position after the intro has begun.
+   const atOrBelow = (el.value?.getBoundingClientRect().top ?? 0) <= 0;
+   if (!frame || atOrBelow) return endIntro();
+   // Its top to the screen's bottom edge, so it starts out of sight.
+   const below = Math.max(
+      0,
+      window.innerHeight - frame.getBoundingClientRect().top,
+   );
+   introSlide = animate(frame, {
+      y: { from: below, to: 0 },
+      ...INTRO,
+      onComplete: endIntro,
+   });
 });
 
 // >> WATCH =======================

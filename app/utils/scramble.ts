@@ -52,3 +52,20 @@ export const registerHeroText = (fn: HeroText) => {
       if (heroText === fn) heroText = undefined
    }
 }
+
+/**
+ * The page's intro, on first load at the top of the page (Hero.vue, then
+ * ProjectShowcase.vue):
+ *
+ *   pending  until the page has loaded: the hero's text and the showcase's
+ *            frame are hidden (from the server's HTML on, so nothing flashes)
+ *   hero     the hero's text scrambles in from empty
+ *   frame    then the frame slides up from below the screen into its peek
+ *   done     everything as normal
+ *
+ * Straight to done, with no intro, when the showcase takes over first (the
+ * page opened, or was scrolled, down to it before the intro got going) or
+ * with reduced motion. Only once: navigating back to the page doesn't replay it.
+ */
+export type IntroStep = 'pending' | 'hero' | 'frame' | 'done'
+export const useIntro = () => useState<IntroStep>('intro', () => 'pending')

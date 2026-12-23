@@ -1,6 +1,11 @@
 <template>
    <!-- below-fold: scrolled to the showcase or past it (useBelowFold). -->
-   <section ref="el" class="hero" :class="{ 'below-fold': belowFold }">
+   <!-- intro-pending: the text is hidden until the intro starts (useIntro). -->
+   <section
+      ref="el"
+      class="hero"
+      :class="{ 'below-fold': belowFold, 'intro-pending': intro === 'pending' }"
+   >
       <!-- v-trail-pause: no pixel trail over the text (app/plugins/trailPause.ts). -->
       <h1 ref="headline" v-trail-pause class="h1 headline">
          {{ page.headline }}
@@ -47,8 +52,10 @@ import {
 import { flickerText } from "~/utils/flickerText";
 import {
    HANDOFF_SCRAMBLE,
+   SCRAMBLE,
    registerHeroText,
    useBelowFold,
+   useIntro,
    useShowcaseActive,
 } from "~/utils/scramble";
 
@@ -61,6 +68,7 @@ const headline = useTemplateRef("headline");
 const desc = useTemplateRef("desc");
 const showcaseActive = useShowcaseActive();
 const belowFold = useBelowFold();
+const intro = useIntro();
 // >> DESC =======================
 // The page's description, a line per line, then the email, as a link after a
 // mail icon, the only part that flickers (>> DESC FLICKER).
@@ -77,12 +85,17 @@ const descParts = computed(() => descLines.value.flat());
 // While a showcase project is on screen the text scrambles away, and back
 // when it's gone, when the showcase says (setHeroText, app/utils/scramble.ts).
 // instant: no scramble, e.g. for putting the text back when the scope setup
-// re-runs. Resolves once the text has settled, or once another call takes
-// over (which stops this one's scramble where it is).
+// re-runs. scramble: how, the handoff's quicker one unless given (the intro's
+// is the full length). Resolves once the text has settled, or once another
+// call takes over (which stops this one's scramble where it is).
 let splits: TextSplitter[] = [];
 let running: { animation: JSAnimation; done: () => void } | undefined;
 
-const setText = (show: boolean, instant = false): Promise<void> => {
+const setText = (
+   show: boolean,
+   instant = false,
+   scramble: typeof HANDOFF_SCRAMBLE = HANDOFF_SCRAMBLE,
+): Promise<void> => {
    running?.animation.cancel();
    running?.done();
    running = undefined;
@@ -110,7 +123,7 @@ const setText = (show: boolean, instant = false): Promise<void> => {
       const animation = animate(targets, {
          innerHTML: scrambleText({
             text: (_target, i) => next[i] ?? "",
-            ...HANDOFF_SCRAMBLE,
+            ...scramble,
          }),
          onComplete: () => {
             running = undefined;
@@ -170,6 +183,34 @@ onMounted(() => {
    );
 });
 onBeforeUnmount(() => unregister?.());
+
+// >> INTRO =======================
+// On first load at the top: once the page has loaded, the text scrambles in
+// from empty, then the showcase's frame comes in (useIntro). The text sits
+// hidden (.intro-pending) until then. If the showcase takes over first
+// (opened or scrolled down to it, even mid-scramble), it calls the intro off
+// (done), and its hide stops this scramble: the frame doesn't follow.
+onMounted(async () => {
+   if (intro.value !== "pending") return;
+   if (document.readyState !== "complete")
+      await new Promise((loaded) =>
+         window.addEventListener("load", loaded, { once: true }),
+      );
+   if (intro.value !== "pending") return;
+   const methods = scope.value?.methods;
+   if (
+      !methods?.setText ||
+      showcaseActive.value ||
+      scope.value?.matches.reduceMotion
+   ) {
+      intro.value = "done";
+      return;
+   }
+   await methods.setText(false, true);
+   intro.value = "hero";
+   await methods.setText(true, false, SCRAMBLE);
+   if (intro.value === "hero") intro.value = "frame";
+});
 </script>
 
 <style

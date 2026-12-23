@@ -1,5 +1,7 @@
 <template>
-   <section class="contact">
+   <!-- In view, the headline's text scrambles in and each field slides up
+        from the bottom of the window (>> IN VIEW). -->
+   <section ref="el" class="contact" :class="{ 'is-pending': pending }">
       <!-- A Netlify form: Netlify finds it in the pre-rendered HTML at deploy
              (data-netlify) and stores each submission (Forms, in the Netlify
              dashboard). Sent with fetch, so the page doesn't reload; without
@@ -110,6 +112,161 @@
 </template>
 
 <script setup lang="ts">
+import { animate, scrambleText, utils } from "animejs";
+import { SCRAMBLE } from "~/utils/scramble";
+
+const el = useTemplateRef("el");
+
+// >> IN VIEW =======================
+// The section starts with the headline's text empty and every field (and the
+// button) below the bottom of the window: from the server's HTML on
+// (.is-pending), so nothing shows before this takes over. Then, once each:
+// - the headline's text (heading and lines) scrambles in, like the hero's,
+//   once the headline's top is 20% up the screen. Each keeps its height while
+//   empty, so the form doesn't jump.
+// - each field slides up from the bottom edge of the window once its place in
+//   the form is all in view (not further up the screen: the button, at the
+//   very end of the page, never gets far up it). Fields coming in together go
+//   one after another, top first. Focusing one (tabbing to it) brings it in.
+// Any of them scrolled past without coming in (a jump to below it) is simply
+// there, no scramble or slide: the headline once over half of it is above the
+// screen (>> PASSED), a field once any of it is.
+// Remembered across re-runs of the setup (on crossing the desktop breakpoint),
+// so what's in stays in. Nothing moves with reduced motion.
+const pending = ref(true);
+const IN_VIEW = { rootMargin: "0px 0px -20% 0px" };
+// >> PASSED: an observer can't see a jump from below the screen to above it
+// (neither end is in its area, so nothing's reported). This one's area is
+// everything above the screen instead (a margin far up past the top, and none
+// of the screen): anything that lands over half up there is reported.
+const PASSED = { rootMargin: "1000000px 0px -100% 0px", threshold: 0.5 };
+const SLIDE = { duration: 800, ease: "out(4)", stagger: 80 };
+const TEXTS =
+   "div.headline-wrapper .headline, div.headline-wrapper .subheadline";
+const FIELDS = "form.contact-form .field, form.contact-form button.button";
+let headlineIn = false;
+const fieldsIn = new WeakSet<Element>();
+// The text as written, read once (later, it may be part-scrambled).
+let texts: string[] | undefined;
+
+useAnime(el, (self) => {
+   pending.value = false;
+   if (self.matches.reduceMotion || !el.value) return;
+   const wrapper = utils.$("div.headline-wrapper")[0]!;
+   const textEls = utils.$(TEXTS) as HTMLElement[];
+   texts ??= textEls.map((text) => text.textContent ?? "");
+
+   // >> HEADLINE: an IntersectionObserver, as it doesn't move: the browser
+   // says when it comes in, with no work on each scroll.
+   const headlineIsIn = () => {
+      headlineIn = true;
+      inView.disconnect();
+      passed.disconnect();
+   };
+   const inView = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      headlineIsIn();
+      animate(textEls, {
+         innerHTML: scrambleText({
+            text: (_target, i) => texts?.[i] ?? "",
+            ...SCRAMBLE,
+         }),
+         onComplete: () => utils.set(textEls, { minHeight: "" }),
+      });
+   }, IN_VIEW);
+   const passed = new IntersectionObserver(([entry]) => {
+      if ((entry?.intersectionRatio ?? 0) < 0.5) return;
+      headlineIsIn();
+      textEls.forEach((text, i) => (text.textContent = texts?.[i] ?? ""));
+      utils.set(textEls, { minHeight: "" });
+   }, PASSED);
+   if (!headlineIn) {
+      textEls.forEach((text) => {
+         // Exact, not rounded (offsetHeight): the form mustn't move at all.
+         utils.set(text, {
+            minHeight: `${text.getBoundingClientRect().height}px`,
+         });
+         text.textContent = "";
+      });
+      inView.observe(wrapper);
+      passed.observe(wrapper);
+   }
+
+   // >> FIELDS: checked against their places in the form (offsetTop, which
+   // a transform doesn't move), on scroll, while any is waiting: one moved
+   // below the window never meets an IntersectionObserver's screen. A few
+   // numbers a field; the listeners go once all are in.
+   const waiting = new Set(
+      (utils.$(FIELDS) as HTMLElement[]).filter(
+         (field) => !fieldsIn.has(field),
+      ),
+   );
+   const fieldIsIn = (field: HTMLElement) => {
+      waiting.delete(field);
+      fieldsIn.add(field);
+   };
+   // Where its top would be on screen, in place.
+   const placeTop = (field: HTMLElement) =>
+      (field.offsetParent?.getBoundingClientRect().top ?? 0) + field.offsetTop;
+   const below = () => utils.set([...waiting], { y: window.innerHeight });
+   const slide = (field: HTMLElement, top: number, i: number) => {
+      fieldIsIn(field);
+      // To its top on the bottom edge (both out of sight), then up.
+      utils.set(field, { y: Math.max(0, window.innerHeight - top) });
+      animate(field, {
+         y: 0,
+         duration: SLIDE.duration,
+         ease: SLIDE.ease,
+         delay: i * SLIDE.stagger,
+      });
+   };
+   const check = () => {
+      let arriving = 0;
+      for (const field of waiting) {
+         if (!field.isConnected) {
+            waiting.delete(field);
+            continue;
+         }
+         const top = placeTop(field);
+         if (top < 0) {
+            fieldIsIn(field);
+            utils.set(field, { y: 0 });
+         } else if (top + field.offsetHeight <= window.innerHeight)
+            slide(field, top, arriving++);
+      }
+      if (!waiting.size) stop();
+   };
+   const onResize = () => {
+      below();
+      check();
+   };
+   // Tabbed to: in now (the page can't scroll to it down there).
+   const onFocus = (event: FocusEvent) => {
+      const field = [...waiting].find((f) => f.contains(event.target as Node));
+      if (field) slide(field, placeTop(field), 0);
+   };
+   const stop = () => {
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", onResize);
+      el.value?.removeEventListener("focusin", onFocus);
+   };
+   window.addEventListener("scroll", check, { passive: true });
+   window.addEventListener("resize", onResize);
+   el.value.addEventListener("focusin", onFocus);
+   below();
+   check();
+
+   return () => {
+      inView.disconnect();
+      passed.disconnect();
+      stop();
+      // Back to the text, in or not: anime's revert stops a scramble and
+      // takes off the held heights (and the fields' moves), and a re-run
+      // empties it again if it isn't in yet (measuring it with the text).
+      textEls.forEach((text, i) => (text.textContent = texts?.[i] ?? ""));
+   };
+});
+
 // >> SUBMIT =======================
 // Netlify takes the fields url-encoded, posted to any static page (here the
 // home page), with form-name saying which form.

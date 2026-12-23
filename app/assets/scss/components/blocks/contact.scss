@@ -12,6 +12,22 @@
    flex-direction: column;
    justify-content: center;
    row-gap: 2rem;
+   // The fields wait below the window (Contact.vue, >> IN VIEW): moved down,
+   // they'd add their own height of empty page below the end, so they're cut
+   // off at the section's bottom (the page's end) instead.
+   overflow-y: clip;
+
+   // Until the in-view animations take over (Contact.vue, >> IN VIEW): the
+   // headline's text out of sight, the fields below the window.
+   &.is-pending {
+      div.headline-wrapper > * {
+         visibility: hidden;
+      }
+      .field,
+      button.button {
+         transform: translateY(100lvh);
+      }
+   }
 
    div.headline-wrapper {
       pointer-events: all;

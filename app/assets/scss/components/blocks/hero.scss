@@ -41,7 +41,7 @@
 
       .desc-icon {
          flex-shrink: 0;
-         transform: translate(0,2px);
+         transform: translate(0, 2px);
       }
 
       // Gone with the text: when the showcase scrambles the email away, the
@@ -59,6 +59,14 @@
          background: linear-gradient(currentColor, currentColor) no-repeat 0
             calc(100% - var(--underline-offset)) / 100% 1px;
          --underline-offset: 0rem;
+      }
+   }
+
+   // Until the intro scrambles the text in (Hero.vue, >> INTRO).
+   &.intro-pending {
+      h1.headline,
+      p.desc {
+         visibility: hidden;
       }
    }
 

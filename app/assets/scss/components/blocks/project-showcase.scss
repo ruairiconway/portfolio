@@ -42,6 +42,10 @@ section.project-showcase {
       div.project-frame {
          position: relative;
          width: var(--media-w);
+         // Until it comes in with the intro (ProjectShowcase.vue, >> INTRO).
+         &.intro-pending {
+            visibility: hidden;
+         }
          // Slid behind the media (which sits above them, z-index 1) when no
          // project is active (.is-empty): each moves its own height toward it.
          div.m-title,
