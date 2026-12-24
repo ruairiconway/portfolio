@@ -14,9 +14,13 @@
 }
 
 // Trims the space above the capitals and below the baseline, so the letters
-// themselves sit flush with the element's edges, in every browser. The same
-// result as `text-box: trim-both cap alphabetic` (which Firefox doesn't
-// support), done with negative margins on ::before and ::after ("Capsize").
+// themselves sit flush with the element's edges, in every browser. With
+// `text-box: trim-both cap alphabetic` where it's supported (Chrome 133+,
+// Safari 18.2+): the browser trims by the font's own measurements. Elsewhere
+// (Firefox), with negative margins on ::before and ::after ("Capsize"), worked
+// out from $font-metrics. Those were measured in Chrome, and Safari places
+// the letters differently in the line (higher, by about 0.07em in the
+// display font), so they're only the fallback.
 //
 //   h2 { @include h2; @include text-trim($font-display, 1.05); }
 //
@@ -51,6 +55,14 @@
    }
    &::after {
       margin-top: -$space-below-baseline * 1em;
+   }
+
+   @supports (text-box: trim-both cap alphabetic) {
+      text-box: trim-both cap alphabetic;
+      &::before,
+      &::after {
+         content: none;
+      }
    }
 }
 
