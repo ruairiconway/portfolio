@@ -8,18 +8,12 @@
    >
       <div class="project-stage" :style="mediaRatios">
          <div class="project-headline-wrapper">
-            <!-- aria-hidden: the active project's title, big, scrambling as
-                 it changes: each project's title is already a heading below
-                 (.project-meta-headline), so screen readers skip this one,
-                 and its empty state isn't an empty heading to them. -->
-            <h2
-               ref="headline"
-               v-once
-               class="project-headline"
-               aria-hidden="true"
-            >
-               {{ activeProject?.title }}
-            </h2>
+            <!-- aria-hidden: the active project's title, copied to fill the
+                 stage, scrambling as it changes (>> HEADLINE): each project's
+                 title is already a heading below (.project-meta-headline), so
+                 screen readers skip this one, and its empty state isn't an
+                 empty heading to them. Its lines are added by the script. -->
+            <h2 ref="headline" class="project-headline" aria-hidden="true"></h2>
          </div>
          <!-- intro-pending: hidden until it comes in with the intro (useIntro). -->
          <div
@@ -115,6 +109,7 @@ import {
    createAnimatable,
    onScroll,
    splitText,
+   stagger,
    utils,
    type DOMTarget,
    type JSAnimation,
@@ -147,53 +142,142 @@ const showcaseActive = useShowcaseActive();
 onBeforeUnmount(() => (showcaseActive.value = false));
 
 // >> HEADLINE =======================
-let splitter: TextSplitter | undefined;
-const splitHeadline = () =>
-   (splitter = splitText(headline.value!, {
-      words: { class: "project-headline-word" },
-   }));
+// The active project's title, one word to a row, centred in the stage and
+// repeated above and below to fill it: an odd number of times, so a whole
+// copy is always in the middle. Every row is the same height, as many rows
+// as come nearest HEADLINE.row each (whole copies only), sized to fill the
+// height exactly: the font size sets it, so no letter is stretched up or
+// down. Each word is stretched across the full width (useStretchToFit,
+// which re-fits every frame of a scramble). Changing project, every row
+// scrambles out, then the new title's rows scramble in, staggered out from
+// the middle both ways. Laid out again, already in, when the stage changes
+// size.
+const HEADLINE = {
+   row: 12.5, // rem: the height a row aims for, gap included
+   gap: 0.25, // between rows, of a row's height
+   stagger: 40, // ms between rows, from the middle out
+};
+// Its capitals' height in em (cap-height in $font-metrics): each row is
+// trimmed to them (project-showcase.scss).
+const CAP_HEIGHT = 0.7;
+let lines: HTMLElement[] = [];
+// Each row's word, in order.
+let lineWords: string[] = [];
+let headlineTitle = ""; // what's coming in or in, '' once it's going or gone
+// Each change takes a number, so a step left over from an older one (after
+// awaiting a scramble) sees it's been overtaken and stops.
+let headlineRun = 0;
+let headlineScramble: { animation: JSAnimation; done: () => void } | undefined;
 
-useStretchToFit(headline, {
-   lines: () => splitter?.words,
-});
+useStretchToFit(headline, { lines: () => lines });
 
-// Resolves once the headline has gone, when it's cleared (>> HERO HANDOFF).
-const setHeadline = (title: string): Promise<void> | void => {
-   if (!headline.value) return;
-   if (!title) return clearHeadline();
-   const previous = splitter?.words.map((word) => word.textContent ?? "") ?? [];
-   splitter?.revert();
-   headline.value.textContent = title;
-   const words: HTMLElement[] = splitHeadline().words;
-
-   const next = words.map((word) => word.textContent ?? "");
-   words.forEach((word, i) => (word.textContent = previous[i] ?? ""));
-   scrambleTo(words, next, HANDOFF_SCRAMBLE);
+// The rows for `title`, each showing its word, or empty to scramble in.
+const layoutHeadline = (title: string, filled: boolean) => {
+   const box = headline.value;
+   const space = box?.parentElement?.clientHeight ?? 0;
+   const words = title.split(/\s+/).filter(Boolean);
+   lines = [];
+   lineWords = [];
+   if (!box) return;
+   if (!words.length || !space) return box.replaceChildren();
+   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+   // Copies: the odd number nearest to filling it with rows of HEADLINE.row.
+   const copies = space / (HEADLINE.row * rem) / words.length;
+   const count = Math.max(1, Math.round((copies - 1) / 2) * 2 + 1);
+   const rows = count * words.length;
+   // rows * height + (rows - 1) * gap * height = space
+   const height = space / (rows + (rows - 1) * HEADLINE.gap);
+   box.style.fontSize = `${height / CAP_HEIGHT}px`;
+   lineWords = Array.from({ length: count }, () => words).flat();
+   lines = lineWords.map((word) => {
+      const line = document.createElement("span");
+      line.className = "project-headline-line";
+      line.style.height = `${height}px`;
+      line.textContent = filled ? word : "";
+      return line;
+   });
+   box.replaceChildren(...lines);
 };
 
-// instant: empty at once (the hero's text is coming in, >> HERO HANDOFF),
-// leaving a scramble under way to finish on the words it's replaced.
-const clearHeadline = (instant = false): Promise<void> => {
-   const current = splitter;
-   const empty = () => {
-      if (splitter !== current || !headline.value) return;
-      splitter?.revert();
-      headline.value.textContent = "";
-      splitHeadline();
-   };
-   if (instant || !current?.words.length) {
-      empty();
-      return Promise.resolve();
-   }
-   return new Promise((done) => {
-      scrambleTo(current.words, "", HANDOFF_SCRAMBLE, {
+// Stops a scramble under way where it is (its promise resolves).
+const stopHeadlineScramble = () => {
+   headlineScramble?.animation.cancel();
+   headlineScramble?.done();
+   headlineScramble = undefined;
+};
+
+// Every row scrambles in to its word, or out, staggered from the middle out.
+const scrambleHeadline = (into: boolean) =>
+   new Promise<void>((done) => {
+      stopHeadlineScramble();
+      if (!lines.length) return done();
+      const texts = into ? lineWords : "";
+      // scrambleText's own delay: it doesn't follow the animation's.
+      const scramble = {
+         ...HANDOFF_SCRAMBLE,
+         delay: stagger(HEADLINE.stagger, { from: "center" }),
+      };
+      const animation = scrambleTo(lines, texts, scramble, {
          onComplete: () => {
-            empty();
+            headlineScramble = undefined;
             done();
          },
       });
+      headlineScramble = { animation, done };
    });
+
+// Resolves once the new title is in.
+const setHeadline = async (title: string): Promise<void> => {
+   if (!title) return clearHeadline();
+   const run = ++headlineRun;
+   if (lines.length) {
+      headlineTitle = "";
+      await scrambleHeadline(false);
+      if (run !== headlineRun) return;
+   }
+   headlineTitle = title;
+   layoutHeadline(title, false);
+   await scrambleHeadline(true);
 };
+
+// Resolves once the headline has gone (>> HERO HANDOFF). instant: empty at
+// once (the hero's text is coming in).
+const clearHeadline = async (instant = false): Promise<void> => {
+   const run = ++headlineRun;
+   headlineTitle = "";
+   if (instant) stopHeadlineScramble();
+   else {
+      await scrambleHeadline(false);
+      if (run !== headlineRun) return;
+   }
+   layoutHeadline("", false);
+};
+
+// Laid out again, in, at the new size: a scramble under way stops there.
+const relayoutHeadline = () => {
+   if (!headlineTitle) return;
+   stopHeadlineScramble();
+   layoutHeadline(headlineTitle, true);
+};
+let headlineSize = "";
+let headlineResize: ResizeObserver | undefined;
+onMounted(() => {
+   const wrapper = headline.value?.parentElement;
+   if (!wrapper) return;
+   headlineResize = new ResizeObserver(() => {
+      // Not the first report, on observing, or anything but a new size.
+      const size = `${wrapper.clientWidth}x${wrapper.clientHeight}`;
+      if (size === headlineSize) return;
+      const first = !headlineSize;
+      headlineSize = size;
+      if (!first) relayoutHeadline();
+   });
+   headlineResize.observe(wrapper);
+});
+onBeforeUnmount(() => {
+   headlineResize?.disconnect();
+   stopHeadlineScramble();
+});
 
 // >> BARS =======================
 // The title above the media and the URL below it scramble from the last
@@ -497,14 +581,12 @@ const scope = useAnime(el, (self) => {
    utils.set(self.data.mediaEl.children, { y: `-${mediaIndex * 100}%` });
    buildScroll(self);
    updatePeek();
-   // headline: split once it has text (setHeadline), not empty as the page
-   // starts (>> EXTERNAL LINK says why)
-   if (headline.value?.textContent?.trim()) splitHeadline();
+   // headline: back in, if it was (a re-run of this setup reverts scrambles)
+   relayoutHeadline();
    // external link
    scrambleUrls(self);
    return () => {
-      splitter?.revert();
-      splitter = undefined;
+      stopHeadlineScramble();
       urlSplitters.forEach((split) => split?.revert());
       urlSplitters = [];
       unsplitBarUrl();

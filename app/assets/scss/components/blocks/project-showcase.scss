@@ -119,28 +119,26 @@ section.project-showcase {
          justify-content: center;
          align-items: center;
          overflow: clip;
+         // The title, a word to a row, repeated to fill the stage, rows
+         // spread evenly from top to bottom (ProjectShowcase.vue, >>
+         // HEADLINE, which sets the font size and each row's height). The
+         // full height, so useStretchToFit only stretches the rows across.
          h2.project-headline {
-            text-align: center;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
             text-transform: uppercase;
             margin: 0;
             white-space: nowrap;
-            // Only its size before useStretchToFit scales it to fill, but it
-            // has to be one where the line height (0.8em) and the font's
-            // ascent, descent and capitals ($font-metrics) are all whole
-            // pixels: the browser rounds them, and the stretch (11x on a
-            // phone) multiplied that rounding until the top row's capitals
-            // were cut off. At 40px they're 32, 38, 10 and 28px.
-            font-size: 40px;
             line-height: 0.8;
-            // 4px at the 56px it used to be on desktop.
             letter-spacing: 0.0714em;
-            @include text-trim($font-display, 0.8);
-            transform-origin: center;
-            width: 100%;
-            :deep(span.project-headline-word) {
-               display: block !important;
+            :deep(span.project-headline-line) {
                width: max-content;
                transform-origin: left center;
+               // Just its capitals, so the rows' height is theirs.
+               @include text-trim($font-display, 0.8);
             }
          }
       }
